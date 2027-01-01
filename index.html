@@ -17,9 +17,6 @@
       }
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,15 +25,15 @@
       <a class="brand" href="#/">gabrielknowsmusic</a>
 
       <nav class="topbar__tools" aria-label="Primary">
-        <a class="topbar__link" id="nav-genres" href="#/">GENRES</a>
-        <a class="topbar__link" id="nav-index" href="#/index">INDEX</a>
+        <a class="topbar__link" id="nav-genres" href="#/">Genres</a>
+        <a class="topbar__link" id="nav-index" href="#/index">Index</a>
 
         <form class="search-form" id="search-form" role="search">
           <input
             class="search-input"
             id="search-input"
             type="search"
-            placeholder="SEARCH (/)"
+            placeholder="Search…"
             aria-label="Search genres, artists, and releases"
             autocomplete="off"
             spellcheck="false"
@@ -47,42 +44,40 @@
           type="button"
           class="theme-btn"
           id="theme-toggle"
-          aria-label="Toggle dark mode"
+          aria-label="Switch to dark mode"
           aria-pressed="false"
         >
-          <span class="theme-btn__swatch" aria-hidden="true"></span>
-          <span id="theme-label">DARK</span>
+          <span class="theme-btn__icon" id="theme-icon" aria-hidden="true"></span>
+          <span id="theme-label">Dark</span>
         </button>
       </nav>
     </div>
   </header>
 
   <main class="page" id="main-content">
-    <p class="loading">LOADING...</p>
+    <p class="status-text">Loading…</p>
   </main>
 
   <footer class="footer">
     <div class="footer__inner">
       <span id="footer-brand">gabrielknowsmusic</span>
-      <span class="footer__meta">
-        <a class="inline-link" href="#/">GENRES</a>
+      <span class="footer__links">
+        <a href="#/">Genres</a>
         <span aria-hidden="true">·</span>
-        <a class="inline-link" href="#/index">INDEX</a>
+        <a href="#/index">Index</a>
       </span>
     </div>
   </footer>
 
-  <div class="lightbox" id="lightbox" data-open="false" aria-hidden="true">
+  <div class="lightbox" id="lightbox" data-open="false" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
     <div class="lightbox__bar">
-      <span id="lightbox-label">COVER</span>
-      <button type="button" class="lightbox__close" id="lightbox-close">CLOSE [ESC]</button>
+      <span class="lightbox__label">Cover</span>
+      <button type="button" class="btn" id="lightbox-close">Close</button>
     </div>
     <div class="lightbox__body">
       <div class="lightbox__stage">
         <img class="lightbox__img" id="lightbox-img" data-ready="false" alt="">
-        <div class="lightbox__loader" id="lightbox-loader" data-visible="false">
-          <p>LOADING...</p>
-        </div>
+        <p class="lightbox__status" id="lightbox-status" hidden></p>
       </div>
     </div>
     <div class="lightbox__foot">
@@ -92,7 +87,7 @@
   </div>
 
   <noscript>
-    <p class="noscript">Enable JavaScript to browse gabrielknowsmusic.</p>
+    <p class="noscript">Enable JavaScript to browse this site.</p>
   </noscript>
 
   <script src="data.js"></script>
