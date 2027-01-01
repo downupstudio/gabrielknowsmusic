@@ -3,6 +3,7 @@
 
   const DATA = window.SITE_DATA || { site: {}, genres: [], artists: [], releases: [] };
   const SITE_TITLE = DATA.site?.title || "gabrielknowsmusic";
+  const RELEASES_PREVIEW = 12;
 
   const genres = Array.isArray(DATA.genres) ? DATA.genres : [];
   const artists = Array.isArray(DATA.artists) ? DATA.artists : [];
@@ -48,6 +49,10 @@
       .replace(/[\u0300-\u036f]/g, "");
   }
 
+  function stringifyField(value) {
+    return Array.isArray(value) ? value.filter(Boolean).join(" ") : String(value ?? "");
+  }
+
   function plural(count, one, many) {
     return `${count} ${count === 1 ? one : many}`;
   }
@@ -64,6 +69,17 @@
       .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
       .join("");
     return `<div class="prose">${paragraphs}</div>`;
+  }
+
+  function renderCharacteristics(value, emptyMessage) {
+    if (Array.isArray(value)) {
+      const items = value.map((v) => String(v ?? "").trim()).filter(Boolean);
+      if (!items.length) {
+        return `<p class="desc-empty">${escapeHtml(emptyMessage)}</p>`;
+      }
+      return `<ul class="char-list">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+    }
+    return renderProse(value, emptyMessage);
   }
 
   function getChildGenres(parentId) {
@@ -175,7 +191,7 @@
     `;
   }
 
-  function renderReleaseCard(release) {
+  function renderReleaseCard(release, extra = false) {
     const artist = artistMap.get(release.artist);
     const metaParts = [];
     if (artist) metaParts.push(artist.name);
@@ -186,13 +202,53 @@
       ? `<img src="${escapeHtml(release.cover)}" alt="${escapeHtml(release.title)}" loading="lazy">`
       : `<span class="photo-card__placeholder">${escapeHtml([release.type || "RELEASE", release.year || ""].filter(Boolean).join(" · "))}</span>`;
 
+    const extraAttrs = extra ? " data-release-extra hidden" : "";
+
     return `
-      <a class="photo-card" href="#/release/${encodeURIComponent(release.id)}">
+      <a class="photo-card" href="#/release/${encodeURIComponent(release.id)}"${extraAttrs}>
         <div class="photo-card__media">${media}</div>
         <span class="photo-card__label" title="${escapeHtml(release.title)}">${escapeHtml(release.title)}</span>
         <span class="photo-card__sub">${escapeHtml(metaParts.join(" · "))}</span>
       </a>
     `;
+  }
+
+  function renderSubgenreTree(parentId, visited) {
+    const children = getChildGenres(parentId).filter((g) => !visited.has(g.id));
+    if (!children.length) return "";
+
+    return `<div class="tree-list">${children
+      .map((sg) => {
+        const nextVisited = new Set(visited);
+        nextVisited.add(sg.id);
+        const grandChildren = getChildGenres(sg.id).filter((c) => !nextVisited.has(c.id));
+        const hasKids = grandChildren.length > 0;
+        const relCount = getReleasesInGenre(sg.id).length;
+
+        const metaParts = [];
+        if (hasKids) metaParts.push(plural(grandChildren.length, "sub", "subs"));
+        metaParts.push(plural(relCount, "release", "releases"));
+
+        const toggleHtml = hasKids
+          ? `<button type="button" class="tree-toggle" data-tree-toggle aria-expanded="false" aria-label="Expand subgenres of ${escapeHtml(sg.name)}">[+]</button>`
+          : `<span class="tree-toggle tree-toggle--spacer" aria-hidden="true">·</span>`;
+
+        const kidsHtml = hasKids
+          ? `<div class="tree-children" hidden>${renderSubgenreTree(sg.id, nextVisited)}</div>`
+          : "";
+
+        return `
+          <div class="tree-node">
+            <div class="tree-row">
+              ${toggleHtml}
+              <a class="tree-link" href="#/genre/${encodeURIComponent(sg.id)}">${escapeHtml(sg.name)}</a>
+              <span class="tree-meta">${escapeHtml(metaParts.join(" · "))}</span>
+            </div>
+            ${kidsHtml}
+          </div>
+        `;
+      })
+      .join("")}</div>`;
   }
 
   function renderHome() {
@@ -265,30 +321,36 @@
     );
 
     const subgenres = getChildGenres(id);
+    const totalSubgenres = getDescendantGenreIds(id).size - 1;
     const genreReleases = getReleasesInGenre(id);
     const genreArtists = getArtistsInGenre(id);
     const parentGenre = genre.parent ? genreMap.get(genre.parent) : null;
     const pathString = `/${ancestors.map((g) => g.name).join("/")}`;
+    const akaText = Array.isArray(genre.aka)
+      ? genre.aka.map((v) => String(v ?? "").trim()).filter(Boolean).join(", ")
+      : String(genre.aka ?? "").trim();
+
+    const headerMetaHtml = genre.origin
+      ? `<div class="page-meta">${escapeHtml(genre.origin)}</div>`
+      : "";
+
+    const hasExtraReleases = genreReleases.length > RELEASES_PREVIEW;
+    const releasesHtml = genreReleases.length
+      ? `
+        <div class="photo-grid">${genreReleases
+          .map((r, i) => renderReleaseCard(r, i >= RELEASES_PREVIEW))
+          .join("")}</div>
+        ${
+          hasExtraReleases
+            ? `<button type="button" class="expand-btn" data-expand-releases="${genreReleases.length}" aria-expanded="false">SHOW ALL (${genreReleases.length})</button>`
+            : ""
+        }
+      `
+      : `<p class="desc-empty">No releases added yet.</p>`;
 
     const subgenresHtml = subgenres.length
-      ? `<div class="folder-grid">${subgenres
-          .map((sg) => {
-            const subRelCount = getReleasesInGenre(sg.id).length;
-            const nestedCount = getChildGenres(sg.id).length;
-            const meta = [
-              nestedCount ? plural(nestedCount, "sub", "subs") : "",
-              subRelCount ? plural(subRelCount, "release", "releases") : ""
-            ]
-              .filter(Boolean)
-              .join(" · ") || "0 RELEASES";
-            return renderFolderCard(sg.name, meta, `#/genre/${encodeURIComponent(sg.id)}`);
-          })
-          .join("")}</div>`
+      ? renderSubgenreTree(id, new Set([id]))
       : `<p class="desc-empty">No subgenres listed yet.</p>`;
-
-    const releasesHtml = genreReleases.length
-      ? `<div class="photo-grid">${genreReleases.map(renderReleaseCard).join("")}</div>`
-      : `<p class="desc-empty">No albums or EPs added yet.</p>`;
 
     const artistsHtml = genreArtists.length
       ? `<div class="row-list">${genreArtists
@@ -306,6 +368,7 @@
 
     mainEl.innerHTML = `
       <h1 class="page-title">${escapeHtml(genre.name)}</h1>
+      ${headerMetaHtml}
 
       <section class="section">
         <h2 class="section__title">HISTORY</h2>
@@ -313,20 +376,29 @@
       </section>
 
       <section class="section">
-        <h2 class="section__title">SUBGENRES (${subgenres.length})</h2>
-        ${subgenresHtml}
+        <h2 class="section__title">CHARACTERISTICS</h2>
+        ${renderCharacteristics(genre.characteristics, "No characteristics written yet.")}
       </section>
 
-      <section class="section">
-        <h2 class="section__title">ALBUMS &amp; RELEASES (${genreReleases.length})</h2>
-        ${releasesHtml}
-      </section>
+      <details class="collapse section" open>
+        <summary class="collapse__summary">RELEASES (${genreReleases.length})</summary>
+        <div class="collapse__body">${releasesHtml}</div>
+      </details>
 
-      <section class="section">
-        <h2 class="section__title">ARTISTS (${genreArtists.length})</h2>
-        ${artistsHtml}
-      </section>
+      <details class="collapse section" open>
+        <summary class="collapse__summary">SUBGENRES (${subgenres.length})</summary>
+        <div class="collapse__body">${subgenresHtml}</div>
+      </details>
+
+      <details class="collapse section"${genreArtists.length ? " open" : ""}>
+        <summary class="collapse__summary">ARTISTS (${genreArtists.length})</summary>
+        <div class="collapse__body">${artistsHtml}</div>
+      </details>
     `;
+
+    const subMetaValue = totalSubgenres > subgenres.length
+      ? `${subgenres.length} (${totalSubgenres} total)`
+      : String(subgenres.length);
 
     descEl.innerHTML = `
       <div class="desc__title">${escapeHtml(genre.name)}</div>
@@ -338,15 +410,19 @@
             <span class="meta-val"><a class="inline-link" href="#/genre/${encodeURIComponent(parentGenre.id)}">${escapeHtml(parentGenre.name)}</a></span>
           </div>
         ` : ""}
-        ${genre.origin ? `
+        <div class="meta-row">
+          <span class="meta-key">ORIGIN</span>
+          <span class="meta-val">${escapeHtml(genre.origin || "—")}</span>
+        </div>
+        ${akaText ? `
           <div class="meta-row">
-            <span class="meta-key">ORIGIN</span>
-            <span class="meta-val">${escapeHtml(genre.origin)}</span>
+            <span class="meta-key">AKA</span>
+            <span class="meta-val">${escapeHtml(akaText)}</span>
           </div>
         ` : ""}
         <div class="meta-row">
           <span class="meta-key">SUBGENRES</span>
-          <span class="meta-val">${subgenres.length}</span>
+          <span class="meta-val">${escapeHtml(subMetaValue)}</span>
         </div>
         <div class="meta-row">
           <span class="meta-key">RELEASES</span>
@@ -497,7 +573,7 @@
     const artistGenres = getArtistGenres(artist);
 
     const releasesHtml = artistReleases.length
-      ? `<div class="photo-grid">${artistReleases.map(renderReleaseCard).join("")}</div>`
+      ? `<div class="photo-grid">${artistReleases.map((r) => renderReleaseCard(r)).join("")}</div>`
       : `<p class="desc-empty">No releases added yet.</p>`;
 
     const genresHtml = artistGenres.length
@@ -605,7 +681,7 @@
                     return `
                       <a class="row-item" href="#/genre/${encodeURIComponent(g.id)}">
                         <span class="row-item__main">${escapeHtml(g.name)}</span>
-                        <span class="row-item__meta">${escapeHtml([parent, plural(relCount, "release", "releases")].join(" · "))}</span>
+                        <span class="row-item__meta">${escapeHtml([parent, plural(relCount, "release", "releases")].filter(Boolean).join(" · "))}</span>
                       </a>
                     `;
                   })
@@ -747,13 +823,16 @@
       descEl.innerHTML = `
         <div class="desc__title">SEARCH</div>
         <div class="desc__path">/search</div>
-        <div class="desc__text">Matches genre names, histories, artists, release titles, years, reviews, and tracklists. Diacritics are ignored.</div>
+        <div class="desc__text">Matches genre names, histories, characteristics, artists, release titles, years, reviews, and tracklists. Diacritics are ignored.</div>
       `;
       return;
     }
 
     const matchedGenres = genres
-      .filter((g) => normalize(`${g.name} ${g.id} ${g.origin || ""} ${g.history || ""}`).includes(nq))
+      .filter((g) => {
+        const haystack = `${g.name} ${g.id} ${stringifyField(g.aka)} ${g.origin || ""} ${g.history || ""} ${stringifyField(g.characteristics)}`;
+        return normalize(haystack).includes(nq);
+      })
       .sort((a, b) => a.name.localeCompare(b.name));
 
     const matchedArtists = artists
@@ -777,18 +856,14 @@
     mainEl.innerHTML = `
       <h1 class="page-title">SEARCH: ${escapeHtml(query)}</h1>
 
-      ${
-        total === 0
-          ? `<p class="empty">No matches for "${escapeHtml(query)}".</p>`
-          : ""
-      }
+      ${total === 0 ? `<p class="empty">No matches for "${escapeHtml(query)}".</p>` : ""}
 
       ${
         matchedReleases.length
           ? `
             <section class="section">
               <h2 class="section__title">RELEASES (${matchedReleases.length})</h2>
-              <div class="photo-grid">${matchedReleases.map(renderReleaseCard).join("")}</div>
+              <div class="photo-grid">${matchedReleases.map((r) => renderReleaseCard(r)).join("")}</div>
             </section>
           `
           : ""
@@ -938,6 +1013,33 @@
       window.scrollTo(0, 0);
     }
   }
+
+  mainEl.addEventListener("click", (e) => {
+    const treeBtn = e.target.closest("[data-tree-toggle]");
+    if (treeBtn) {
+      const node = treeBtn.closest(".tree-node");
+      const children = node ? node.querySelector(":scope > .tree-children") : null;
+      if (!children) return;
+      const expanded = treeBtn.getAttribute("aria-expanded") === "true";
+      treeBtn.setAttribute("aria-expanded", String(!expanded));
+      treeBtn.textContent = expanded ? "[+]" : "[−]";
+      children.hidden = expanded;
+      return;
+    }
+
+    const expandBtn = e.target.closest("[data-expand-releases]");
+    if (expandBtn) {
+      const total = expandBtn.getAttribute("data-expand-releases");
+      const expanded = expandBtn.getAttribute("aria-expanded") === "true";
+      const section = expandBtn.closest(".collapse__body") || expandBtn.parentElement;
+      if (!section) return;
+      section.querySelectorAll("[data-release-extra]").forEach((card) => {
+        card.hidden = expanded;
+      });
+      expandBtn.setAttribute("aria-expanded", String(!expanded));
+      expandBtn.textContent = expanded ? `SHOW ALL (${total})` : "SHOW LESS";
+    }
+  });
 
   searchFormEl.addEventListener("submit", (e) => {
     e.preventDefault();
