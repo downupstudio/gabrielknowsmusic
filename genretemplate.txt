@@ -1,0 +1,10 @@
+    {
+      id: "",
+      name: "",
+      parent: "",
+      origin: "",
+      description: ""
+      aka: [],
+      history: "",
+      characteristics: ""
+    },
