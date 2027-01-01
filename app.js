@@ -3,7 +3,7 @@
 
   const DATA = window.SITE_DATA || { site: {}, genres: [], artists: [], releases: [] };
   const SITE_TITLE = DATA.site?.title || "gabrielknowsmusic";
-  const RELEASES_PREVIEW = 12;
+  const THEME_KEY = "gkm-theme";
 
   const genres = Array.isArray(DATA.genres) ? DATA.genres : [];
   const artists = Array.isArray(DATA.artists) ? DATA.artists : [];
@@ -13,12 +13,14 @@
   const artistMap = new Map(artists.map((a) => [a.id, a]));
   const releaseMap = new Map(releases.map((r) => [r.id, r]));
 
-  const breadcrumbEl = document.getElementById("breadcrumb");
   const mainEl = document.getElementById("main-content");
-  const descEl = document.getElementById("desc-panel");
+  const navGenresEl = document.getElementById("nav-genres");
   const navIndexEl = document.getElementById("nav-index");
   const searchFormEl = document.getElementById("search-form");
   const searchInputEl = document.getElementById("search-input");
+  const themeToggleEl = document.getElementById("theme-toggle");
+  const themeLabelEl = document.getElementById("theme-label");
+  const footerBrandEl = document.getElementById("footer-brand");
 
   const lightboxEl = document.getElementById("lightbox");
   const lightboxImgEl = document.getElementById("lightbox-img");
@@ -27,10 +29,37 @@
   const lightboxDescEl = document.getElementById("lightbox-desc");
   const lightboxCloseEl = document.getElementById("lightbox-close");
 
+  document.querySelector(".brand").textContent = SITE_TITLE;
+  if (footerBrandEl) footerBrandEl.textContent = SITE_TITLE;
+
   const sortState = {
     key: "year",
     dir: "desc"
   };
+
+  /* ---------- Theme ---------- */
+
+  function syncThemeButton() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    themeLabelEl.textContent = isDark ? "LIGHT" : "DARK";
+    themeToggleEl.setAttribute("aria-pressed", String(isDark));
+    themeToggleEl.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+  }
+
+  themeToggleEl.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* ignore storage errors */
+    }
+    syncThemeButton();
+  });
+
+  syncThemeButton();
+
+  /* ---------- Helpers ---------- */
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -53,14 +82,58 @@
     return Array.isArray(value) ? value.filter(Boolean).join(" ") : String(value ?? "");
   }
 
+  function formatAka(aka) {
+    if (Array.isArray(aka)) {
+      return aka.map((v) => String(v ?? "").trim()).filter(Boolean).join(", ");
+    }
+    return String(aka ?? "").trim();
+  }
+
   function plural(count, one, many) {
     return `${count} ${count === 1 ? one : many}`;
+  }
+
+  function parseRatingValue(rating) {
+    const str = String(rating ?? "").trim();
+    if (!str) return null;
+    const slash = str.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+    if (slash) {
+      const denom = Number(slash[2]);
+      return denom > 0 ? Number(slash[1]) / denom : null;
+    }
+    const plain = Number(str);
+    return Number.isFinite(plain) ? plain : null;
+  }
+
+  function getSummaryExcerpt(genre) {
+    const explicit = String(genre.summary ?? "").trim();
+    if (explicit) return explicit;
+
+    const clean = String(genre.history ?? "").trim().replace(/\s+/g, " ");
+    if (!clean) return "";
+
+    const sentenceRe = /[.!?](?=\s|$)/g;
+    let match;
+    while ((match = sentenceRe.exec(clean)) !== null) {
+      const idx = match.index;
+      if (idx < 35) continue;
+      const before = clean.slice(Math.max(0, idx - 6), idx + 1).toLowerCase();
+      if (/\b(dr|mr|ms|st|jr|sr|no|vs)\.$/.test(before) || /\b[a-z]\.$/.test(before)) {
+        continue;
+      }
+      return clean.slice(0, idx + 1);
+    }
+
+    if (clean.length <= 200) return clean;
+    const cut = clean.slice(0, 200);
+    const lastSpace = cut.lastIndexOf(" ");
+    return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim()}…`;
   }
 
   function renderProse(text, emptyMessage) {
     const clean = String(text ?? "").trim();
     if (!clean) {
-      return `<p class="desc-empty">${escapeHtml(emptyMessage)}</p>`;
+      return `<p class="empty-note">${escapeHtml(emptyMessage)}</p>`;
     }
     const paragraphs = clean
       .split(/\n\s*\n/)
@@ -75,12 +148,35 @@
     if (Array.isArray(value)) {
       const items = value.map((v) => String(v ?? "").trim()).filter(Boolean);
       if (!items.length) {
-        return `<p class="desc-empty">${escapeHtml(emptyMessage)}</p>`;
+        return `<p class="empty-note">${escapeHtml(emptyMessage)}</p>`;
       }
       return `<ul class="char-list">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
     }
     return renderProse(value, emptyMessage);
   }
+
+  function renderBreadcrumb(items) {
+    const parts = [{ label: "All genres", href: "#/" }, ...items];
+    return `
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        ${parts
+          .map((item, idx) => {
+            const sep = idx > 0 ? `<span class="breadcrumb__sep" aria-hidden="true">›</span>` : "";
+            if (idx === parts.length - 1 || !item.href) {
+              return `${sep}<span class="breadcrumb__current">${escapeHtml(item.label)}</span>`;
+            }
+            return `${sep}<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`;
+          })
+          .join("")}
+      </nav>
+    `;
+  }
+
+  function setPageTitle(label) {
+    document.title = label ? `${label} — ${SITE_TITLE}` : SITE_TITLE;
+  }
+
+  /* ---------- Graph Queries ---------- */
 
   function getChildGenres(parentId) {
     return genres
@@ -120,7 +216,14 @@
     const validIds = getDescendantGenreIds(genreId);
     return releases
       .filter((r) => Array.isArray(r.genres) && r.genres.some((gid) => validIds.has(gid)))
-      .sort((a, b) => (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title));
+      .sort((a, b) => {
+        const ra = parseRatingValue(a.rating);
+        const rb = parseRatingValue(b.rating);
+        if (ra !== null && rb !== null && ra !== rb) return rb - ra;
+        if (ra !== null && rb === null) return -1;
+        if (ra === null && rb !== null) return 1;
+        return (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title);
+      });
   }
 
   function getArtistsInGenre(genreId) {
@@ -166,51 +269,89 @@
     return release.genres.find((gid) => genreMap.has(gid)) || null;
   }
 
-  function setBreadcrumb(items) {
-    const parts = [{ label: SITE_TITLE, href: "#/" }, ...items];
-    breadcrumbEl.innerHTML = parts
-      .map((item, idx) => {
-        const sep = idx > 0 ? `<span class="crumb-sep">/</span>` : "";
-        if (idx === parts.length - 1 || !item.href) {
-          return `${sep}<span class="crumb">${escapeHtml(item.label)}</span>`;
-        }
-        return `${sep}<a class="crumb" href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`;
-      })
-      .join("");
-    document.title = parts.length === 1
-      ? SITE_TITLE
-      : `${parts[parts.length - 1].label} — ${SITE_TITLE}`;
-  }
+  /* ---------- Reusable Cards ---------- */
 
-  function renderFolderCard(name, meta, href) {
-    return `
-      <a class="folder-card" href="${escapeHtml(href)}">
-        <span class="folder-card__name">${escapeHtml(name)}</span>
-        <span class="folder-card__count">${escapeHtml(meta)}</span>
-      </a>
-    `;
-  }
-
-  function renderReleaseCard(release, extra = false) {
+  function renderReleaseCard(release, rank = null) {
     const artist = artistMap.get(release.artist);
-    const metaParts = [];
-    if (artist) metaParts.push(artist.name);
-    if (release.year) metaParts.push(String(release.year));
-    if (release.type) metaParts.push(release.type);
+    const subParts = [];
+    if (artist) subParts.push(artist.name);
+    else if (release.artist) subParts.push(release.artist);
+    if (release.year) subParts.push(String(release.year));
 
     const media = release.cover
       ? `<img src="${escapeHtml(release.cover)}" alt="${escapeHtml(release.title)}" loading="lazy">`
-      : `<span class="photo-card__placeholder">${escapeHtml([release.type || "RELEASE", release.year || ""].filter(Boolean).join(" · "))}</span>`;
-
-    const extraAttrs = extra ? " data-release-extra hidden" : "";
+      : `<span class="release-card__placeholder">${escapeHtml([release.type || "RELEASE", release.year || ""].filter(Boolean).join(" · "))}</span>`;
 
     return `
-      <a class="photo-card" href="#/release/${encodeURIComponent(release.id)}"${extraAttrs}>
-        <div class="photo-card__media">${media}</div>
-        <span class="photo-card__label" title="${escapeHtml(release.title)}">${escapeHtml(release.title)}</span>
-        <span class="photo-card__sub">${escapeHtml(metaParts.join(" · "))}</span>
+      <a class="release-card" href="#/release/${encodeURIComponent(release.id)}">
+        <div class="release-card__media">${media}</div>
+        <div class="release-card__info">
+          ${rank !== null ? `<span class="release-card__rank">#${rank}</span>` : ""}
+          <div class="release-card__text">
+            <div class="release-card__title" title="${escapeHtml(release.title)}">${escapeHtml(release.title)}</div>
+            <div class="release-card__sub">${escapeHtml(subParts.join(" · "))}</div>
+          </div>
+        </div>
       </a>
     `;
+  }
+
+  function renderShelf(releaseList, shelfId, showRank = true) {
+    if (!releaseList.length) {
+      return `
+        <div class="empty-band">
+          <span class="empty-band__title">No releases indexed yet</span>
+          <span class="empty-band__hint">Add releases in data.js with this genre id (or any subgenre id) to populate this shelf.</span>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="shelf-wrap" data-shelf-wrap="${escapeHtml(shelfId)}">
+        <button type="button" class="shelf-arrow shelf-arrow--prev" data-shelf-prev="${escapeHtml(shelfId)}" aria-label="Scroll left" disabled>‹</button>
+        <div class="shelf" id="${escapeHtml(shelfId)}">
+          ${releaseList.map((r, i) => renderReleaseCard(r, showRank ? i + 1 : null)).join("")}
+        </div>
+        <button type="button" class="shelf-arrow shelf-arrow--next" data-shelf-next="${escapeHtml(shelfId)}" aria-label="Scroll right" disabled>›</button>
+      </div>
+    `;
+  }
+
+  function updateShelfArrows(wrap) {
+    const shelf = wrap.querySelector(".shelf");
+    const prev = wrap.querySelector("[data-shelf-prev]");
+    const next = wrap.querySelector("[data-shelf-next]");
+    if (!shelf || !prev || !next) return;
+
+    if (shelf.classList.contains("is-grid")) {
+      prev.disabled = true;
+      next.disabled = true;
+      return;
+    }
+
+    const maxScroll = shelf.scrollWidth - shelf.clientWidth;
+    prev.disabled = shelf.scrollLeft <= 2;
+    next.disabled = maxScroll <= 2 || shelf.scrollLeft >= maxScroll - 2;
+  }
+
+  function initShelves() {
+    mainEl.querySelectorAll("[data-shelf-wrap]").forEach((wrap) => {
+      const shelf = wrap.querySelector(".shelf");
+      const prev = wrap.querySelector("[data-shelf-prev]");
+      const next = wrap.querySelector("[data-shelf-next]");
+      if (!shelf) return;
+
+      const step = () => Math.max(240, shelf.clientWidth * 0.78);
+
+      prev?.addEventListener("click", () => {
+        shelf.scrollBy({ left: -step(), behavior: "smooth" });
+      });
+      next?.addEventListener("click", () => {
+        shelf.scrollBy({ left: step(), behavior: "smooth" });
+      });
+      shelf.addEventListener("scroll", () => updateShelfArrows(wrap), { passive: true });
+      requestAnimationFrame(() => updateShelfArrows(wrap));
+    });
   }
 
   function renderSubgenreTree(parentId, visited) {
@@ -251,58 +392,97 @@
       .join("")}</div>`;
   }
 
+  function renderGenreCard(g, index) {
+    const subCount = getChildGenres(g.id).length;
+    const genreReleases = getReleasesInGenre(g.id);
+    const akaText = formatAka(g.aka);
+    const covers = genreReleases.filter((r) => r.cover).slice(0, 4);
+
+    return `
+      <a class="genre-card" href="#/genre/${encodeURIComponent(g.id)}">
+        <div>
+          <div class="genre-card__top">
+            <span>${String(index + 1).padStart(2, "0")}</span>
+            <span>→</span>
+          </div>
+          <div class="genre-card__name">${escapeHtml(g.name)}</div>
+          ${akaText ? `<div class="genre-card__aka">AKA: ${escapeHtml(akaText)}</div>` : ""}
+          ${
+            covers.length
+              ? `<div class="genre-card__covers">${covers
+                  .map((r) => `<img src="${escapeHtml(r.cover)}" alt="" loading="lazy">`)
+                  .join("")}</div>`
+              : ""
+          }
+        </div>
+        <div class="genre-card__foot">
+          <span>${plural(subCount, "subgenre", "subgenres")}</span>
+          <span>${plural(genreReleases.length, "release", "releases")}</span>
+        </div>
+      </a>
+    `;
+  }
+
+  /* ---------- Views ---------- */
+
   function renderHome() {
-    setBreadcrumb([]);
+    setPageTitle("");
     const topGenres = getChildGenres(null);
     const siteNote = String(DATA.site?.note || "").trim();
-
-    const genreCards = topGenres.length
-      ? topGenres
-          .map((g) => {
-            const subCount = getChildGenres(g.id).length;
-            const relCount = getReleasesInGenre(g.id).length;
-            const meta = [
-              subCount ? plural(subCount, "sub", "subs") : "",
-              relCount ? plural(relCount, "release", "releases") : ""
-            ]
-              .filter(Boolean)
-              .join(" · ") || "EMPTY";
-            return renderFolderCard(g.name, meta, `#/genre/${encodeURIComponent(g.id)}`);
-          })
-          .join("")
-      : `<p class="empty">No genres configured in data.js.</p>`;
+    const recentReleases = [...releases]
+      .sort((a, b) => (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title))
+      .slice(0, 12);
 
     mainEl.innerHTML = `
-      <section class="section">
-        <h2 class="section__title">GENRES (${topGenres.length})</h2>
-        <div class="folder-grid">${genreCards}</div>
-      </section>
-    `;
-
-    descEl.innerHTML = `
-      <h1 class="desc__title">${escapeHtml(SITE_TITLE)}</h1>
-      <div class="desc__path">/</div>
-      ${siteNote ? `<div class="desc__text">${escapeHtml(siteNote)}</div>` : ""}
-      <div class="desc__section">
-        <div class="meta-list">
-          <div class="meta-row">
-            <span class="meta-key">GENRES</span>
-            <span class="meta-val">${genres.length} (${topGenres.length} main)</span>
+      <section class="hero hero--simple">
+        <div>
+          <h1 class="hero__title">${escapeHtml(SITE_TITLE)}</h1>
+          <p class="hero__summary">${escapeHtml(siteNote || "Personal music archive, genre guide, and album reviews.")}</p>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-box">
+            <span class="stat-box__num">${genres.length}</span>
+            <span class="stat-box__label">Genres</span>
           </div>
-          <div class="meta-row">
-            <span class="meta-key">RELEASES</span>
-            <span class="meta-val">${releases.length}</span>
+          <div class="stat-box">
+            <span class="stat-box__num">${releases.length}</span>
+            <span class="stat-box__label">Releases</span>
           </div>
-          <div class="meta-row">
-            <span class="meta-key">ARTISTS</span>
-            <span class="meta-val">${artists.length}</span>
+          <div class="stat-box">
+            <span class="stat-box__num">${artists.length}</span>
+            <span class="stat-box__label">Artists</span>
           </div>
         </div>
-      </div>
-      <div class="desc__section">
-        <a class="inline-link" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;" href="#/index">Open full index</a>
-      </div>
+      </section>
+
+      <section class="section">
+        <div class="section__head">
+          <h2 class="section__heading">Genres <span class="section__count">${topGenres.length}</span></h2>
+          <a class="btn" href="#/index/genres">VIEW INDEX</a>
+        </div>
+        ${
+          topGenres.length
+            ? `<div class="genre-grid">${topGenres.map((g, i) => renderGenreCard(g, i)).join("")}</div>`
+            : `<p class="empty">No genres configured in data.js.</p>`
+        }
+      </section>
+
+      ${
+        recentReleases.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__heading">Releases <span class="section__count">${releases.length}</span></h2>
+                <a class="btn btn--solid" href="#/index/releases">SEE FULL INDEX</a>
+              </div>
+              ${renderShelf(recentReleases, "home-releases", false)}
+            </section>
+          `
+          : ""
+      }
     `;
+
+    initShelves();
   }
 
   function renderGenre(id) {
@@ -313,44 +493,24 @@
     }
 
     const ancestors = getGenreAncestors(id);
-    setBreadcrumb(
-      ancestors.map((g) => ({
-        label: g.name,
-        href: `#/genre/${encodeURIComponent(g.id)}`
-      }))
-    );
+    setPageTitle(genre.name);
 
     const subgenres = getChildGenres(id);
     const totalSubgenres = getDescendantGenreIds(id).size - 1;
     const genreReleases = getReleasesInGenre(id);
     const genreArtists = getArtistsInGenre(id);
     const parentGenre = genre.parent ? genreMap.get(genre.parent) : null;
-    const pathString = `/${ancestors.map((g) => g.name).join("/")}`;
-    const akaText = Array.isArray(genre.aka)
-      ? genre.aka.map((v) => String(v ?? "").trim()).filter(Boolean).join(", ")
-      : String(genre.aka ?? "").trim();
+    const akaText = formatAka(genre.aka);
+    const summary = getSummaryExcerpt(genre);
 
-    const headerMetaHtml = genre.origin
-      ? `<div class="page-meta">${escapeHtml(genre.origin)}</div>`
-      : "";
+    const metaParts = [];
+    if (akaText) metaParts.push(`AKA: ${akaText}`);
+    metaParts.push(plural(genreReleases.length, "release", "releases"));
+    if (genre.origin) metaParts.push(genre.origin);
 
-    const hasExtraReleases = genreReleases.length > RELEASES_PREVIEW;
-    const releasesHtml = genreReleases.length
-      ? `
-        <div class="photo-grid">${genreReleases
-          .map((r, i) => renderReleaseCard(r, i >= RELEASES_PREVIEW))
-          .join("")}</div>
-        ${
-          hasExtraReleases
-            ? `<button type="button" class="expand-btn" data-expand-releases="${genreReleases.length}" aria-expanded="false">SHOW ALL (${genreReleases.length})</button>`
-            : ""
-        }
-      `
-      : `<p class="desc-empty">No releases added yet.</p>`;
-
-    const subgenresHtml = subgenres.length
-      ? renderSubgenreTree(id, new Set([id]))
-      : `<p class="desc-empty">No subgenres listed yet.</p>`;
+    const metaHtml = metaParts
+      .map((part, idx) => `${idx > 0 ? `<span class="hero__dot">·</span>` : ""}<span>${escapeHtml(part)}</span>`)
+      .join("");
 
     const artistsHtml = genreArtists.length
       ? `<div class="row-list">${genreArtists
@@ -364,76 +524,156 @@
             `;
           })
           .join("")}</div>`
-      : `<p class="desc-empty">No artists listed yet.</p>`;
+      : `<p class="empty-note">No artists listed yet.</p>`;
 
-    mainEl.innerHTML = `
-      <h1 class="page-title">${escapeHtml(genre.name)}</h1>
-      ${headerMetaHtml}
-
-      <section class="section">
-        <h2 class="section__title">HISTORY</h2>
-        ${renderProse(genre.history, "No genre history written yet.")}
-      </section>
-
-      <section class="section">
-        <h2 class="section__title">CHARACTERISTICS</h2>
-        ${renderCharacteristics(genre.characteristics, "No characteristics written yet.")}
-      </section>
-
-      <details class="collapse section" open>
-        <summary class="collapse__summary">RELEASES (${genreReleases.length})</summary>
-        <div class="collapse__body">${releasesHtml}</div>
-      </details>
-
-      <details class="collapse section" open>
-        <summary class="collapse__summary">SUBGENRES (${subgenres.length})</summary>
-        <div class="collapse__body">${subgenresHtml}</div>
-      </details>
-
-      <details class="collapse section"${genreArtists.length ? " open" : ""}>
-        <summary class="collapse__summary">ARTISTS (${genreArtists.length})</summary>
-        <div class="collapse__body">${artistsHtml}</div>
-      </details>
-    `;
+    const subgenresHtml = subgenres.length
+      ? renderSubgenreTree(id, new Set([id]))
+      : `<p class="empty-note">No subgenres listed yet.</p>`;
 
     const subMetaValue = totalSubgenres > subgenres.length
       ? `${subgenres.length} (${totalSubgenres} total)`
       : String(subgenres.length);
 
-    descEl.innerHTML = `
-      <div class="desc__title">${escapeHtml(genre.name)}</div>
-      <div class="desc__path">${escapeHtml(pathString)}</div>
-      <div class="meta-list">
-        ${parentGenre ? `
-          <div class="meta-row">
-            <span class="meta-key">PARENT</span>
-            <span class="meta-val"><a class="inline-link" href="#/genre/${encodeURIComponent(parentGenre.id)}">${escapeHtml(parentGenre.name)}</a></span>
+    mainEl.innerHTML = `
+      ${renderBreadcrumb(
+        ancestors.map((g) => ({
+          label: g.name,
+          href: `#/genre/${encodeURIComponent(g.id)}`
+        }))
+      )}
+
+      <section class="hero">
+        <div>
+          <h1 class="hero__title">${escapeHtml(genre.name)}</h1>
+          <div class="hero__meta">${metaHtml}</div>
+          ${summary ? `<p class="hero__summary">${escapeHtml(summary)}</p>` : ""}
+          <div class="hero__actions">
+            ${genre.history ? `<button type="button" class="hero__more" data-scroll-to="section-history">Read more</button>` : ""}
+            ${genre.characteristics ? `<button type="button" class="hero__more" data-scroll-to="section-characteristics">Characteristics</button>` : ""}
           </div>
-        ` : ""}
-        <div class="meta-row">
-          <span class="meta-key">ORIGIN</span>
-          <span class="meta-val">${escapeHtml(genre.origin || "—")}</span>
         </div>
-        ${akaText ? `
-          <div class="meta-row">
-            <span class="meta-key">AKA</span>
-            <span class="meta-val">${escapeHtml(akaText)}</span>
+
+        <div class="stat-strip">
+          <div class="stat-box">
+            <span class="stat-box__num">${genreReleases.length}</span>
+            <span class="stat-box__label">Releases</span>
           </div>
-        ` : ""}
-        <div class="meta-row">
-          <span class="meta-key">SUBGENRES</span>
-          <span class="meta-val">${escapeHtml(subMetaValue)}</span>
+          <div class="stat-box">
+            <span class="stat-box__num">${subgenres.length}</span>
+            <span class="stat-box__label">Subgenres</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__num">${genreArtists.length}</span>
+            <span class="stat-box__label">Artists</span>
+          </div>
         </div>
-        <div class="meta-row">
-          <span class="meta-key">RELEASES</span>
-          <span class="meta-val">${genreReleases.length}</span>
+      </section>
+
+      <section class="section" id="section-releases">
+        <div class="section__head">
+          <h2 class="section__heading">Top-ranked releases <span class="section__count">${genreReleases.length}</span></h2>
+          ${
+            genreReleases.length
+              ? `<button type="button" class="btn btn--solid" data-toggle-grid="genre-shelf" aria-expanded="false">VIEW ALL (${genreReleases.length})</button>`
+              : ""
+          }
         </div>
-        <div class="meta-row">
-          <span class="meta-key">ARTISTS</span>
-          <span class="meta-val">${genreArtists.length}</span>
+        ${renderShelf(genreReleases, "genre-shelf", true)}
+      </section>
+
+      <div class="editorial-grid">
+        <div class="editorial-main">
+          <section class="section" id="section-history">
+            <div class="section__label">History</div>
+            ${renderProse(genre.history, "No genre history written yet.")}
+          </section>
+
+          <section class="section" id="section-characteristics">
+            <div class="section__label">Characteristics</div>
+            ${renderCharacteristics(genre.characteristics, "No characteristics written yet.")}
+          </section>
+
+          <details class="collapse" id="section-subgenres"${subgenres.length ? " open" : ""}>
+            <summary class="collapse__summary">
+              <span class="collapse__title-wrap">
+                <span class="collapse__title">Subgenres</span>
+                <span class="collapse__count">${subgenres.length}</span>
+              </span>
+              <span class="collapse__indicator" aria-hidden="true"></span>
+            </summary>
+            <div class="collapse__body">${subgenresHtml}</div>
+          </details>
+
+          <details class="collapse" id="section-artists"${genreArtists.length ? " open" : ""}>
+            <summary class="collapse__summary">
+              <span class="collapse__title-wrap">
+                <span class="collapse__title">Artists</span>
+                <span class="collapse__count">${genreArtists.length}</span>
+              </span>
+              <span class="collapse__indicator" aria-hidden="true"></span>
+            </summary>
+            <div class="collapse__body">${artistsHtml}</div>
+          </details>
         </div>
+
+        <aside class="editorial-rail" aria-label="Genre details">
+          <div class="rail-card">
+            <div class="rail-card__title">Details</div>
+            <div class="meta-list">
+              ${
+                parentGenre
+                  ? `
+                    <div class="meta-row">
+                      <span class="meta-key">Parent</span>
+                      <span class="meta-val"><a class="inline-link" href="#/genre/${encodeURIComponent(parentGenre.id)}">${escapeHtml(parentGenre.name)}</a></span>
+                    </div>
+                  `
+                  : ""
+              }
+              <div class="meta-row">
+                <span class="meta-key">Origin</span>
+                <span class="meta-val">${escapeHtml(genre.origin || "—")}</span>
+              </div>
+              ${
+                akaText
+                  ? `
+                    <div class="meta-row">
+                      <span class="meta-key">AKA</span>
+                      <span class="meta-val">${escapeHtml(akaText)}</span>
+                    </div>
+                  `
+                  : ""
+              }
+              <div class="meta-row">
+                <span class="meta-key">Subgenres</span>
+                <span class="meta-val">${escapeHtml(subMetaValue)}</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Releases</span>
+                <span class="meta-val">${genreReleases.length}</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Artists</span>
+                <span class="meta-val">${genreArtists.length}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rail-card">
+            <div class="rail-card__title">On this page</div>
+            <div class="toc-list">
+              <button type="button" class="toc-btn" data-scroll-to="section-releases"><span>Releases</span><span>${genreReleases.length}</span></button>
+              <button type="button" class="toc-btn" data-scroll-to="section-history"><span>History</span><span>→</span></button>
+              <button type="button" class="toc-btn" data-scroll-to="section-characteristics"><span>Characteristics</span><span>→</span></button>
+              <button type="button" class="toc-btn" data-scroll-to="section-subgenres"><span>Subgenres</span><span>${subgenres.length}</span></button>
+              <button type="button" class="toc-btn" data-scroll-to="section-artists"><span>Artists</span><span>${genreArtists.length}</span></button>
+            </div>
+          </div>
+        </aside>
       </div>
     `;
+
+    initShelves();
   }
 
   function renderRelease(id) {
@@ -446,50 +686,7 @@
     const artist = artistMap.get(release.artist);
     const primaryGenreId = getPrimaryGenreId(release);
     const ancestors = primaryGenreId ? getGenreAncestors(primaryGenreId) : [];
-
-    setBreadcrumb([
-      ...ancestors.map((g) => ({
-        label: g.name,
-        href: `#/genre/${encodeURIComponent(g.id)}`
-      })),
-      { label: release.title }
-    ]);
-
-    const tracks = Array.isArray(release.tracks) ? release.tracks : [];
-    const tracksHtml = tracks.length
-      ? `
-        <section class="section">
-          <h2 class="section__title">TRACKLIST (${tracks.length})</h2>
-          <div class="row-list">
-            ${tracks
-              .map(
-                (t, i) => `
-                  <div class="row-item">
-                    <span class="row-item__main"><span class="row-num">${String(i + 1).padStart(2, "0")}</span>${escapeHtml(t)}</span>
-                  </div>
-                `
-              )
-              .join("")}
-          </div>
-        </section>
-      `
-      : "";
-
-    mainEl.innerHTML = `
-      <h1 class="page-title">${escapeHtml(release.title)}</h1>
-
-      <section class="section">
-        <h2 class="section__title">HISTORY</h2>
-        ${renderProse(release.history, "No history written yet.")}
-      </section>
-
-      <section class="section">
-        <h2 class="section__title">MY REVIEW</h2>
-        ${renderProse(release.review, "No review written yet.")}
-      </section>
-
-      ${tracksHtml}
-    `;
+    setPageTitle(release.title);
 
     const genreLinks = (Array.isArray(release.genres) ? release.genres : [])
       .map((gid) => genreMap.get(gid))
@@ -499,49 +696,93 @@
 
     const coverHtml = release.cover
       ? `
-        <div class="desc__cover">
-          <button type="button" class="desc__cover-btn" id="open-cover-btn" aria-label="View full cover art">
-            <img src="${escapeHtml(release.cover)}" alt="${escapeHtml(release.title)}">
-          </button>
-        </div>
+        <button type="button" class="release-hero__cover-btn" id="open-cover-btn" aria-label="View full cover art">
+          <img src="${escapeHtml(release.cover)}" alt="${escapeHtml(release.title)}">
+        </button>
       `
       : `
-        <div class="desc__cover">
-          <div class="desc__cover-placeholder">${escapeHtml([release.type || "RELEASE", release.year || ""].filter(Boolean).join(" · "))}</div>
-        </div>
+        <div class="release-hero__placeholder">${escapeHtml([release.type || "RELEASE", release.year || ""].filter(Boolean).join(" · "))}</div>
       `;
 
-    const pathLabel = `/releases/${release.id}`;
+    const tracks = Array.isArray(release.tracks) ? release.tracks : [];
+    const tracksHtml = tracks.length
+      ? `
+        <div class="row-list">
+          ${tracks
+            .map(
+              (t, i) => `
+                <div class="row-item">
+                  <span class="row-item__main"><span class="row-num">${String(i + 1).padStart(2, "0")}</span>${escapeHtml(t)}</span>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+      `
+      : `<p class="empty-note">No tracklist added yet.</p>`;
 
-    descEl.innerHTML = `
-      ${coverHtml}
-      <div class="desc__title">${escapeHtml(release.title)}</div>
-      <div class="desc__path">${escapeHtml(pathLabel)}</div>
-      <div class="meta-list">
-        <div class="meta-row">
-          <span class="meta-key">ARTIST</span>
-          <span class="meta-val">${
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([
+        ...ancestors.map((g) => ({
+          label: g.name,
+          href: `#/genre/${encodeURIComponent(g.id)}`
+        })),
+        { label: release.title }
+      ])}
+
+      <section class="release-hero">
+        <div>${coverHtml}</div>
+        <div>
+          <h1 class="hero__title">${escapeHtml(release.title)}</h1>
+          <div class="release-hero__artist">${
             artist
               ? `<a class="inline-link" href="#/artist/${encodeURIComponent(artist.id)}">${escapeHtml(artist.name)}</a>`
-              : escapeHtml(release.artist || "—")
-          }</span>
+              : escapeHtml(release.artist || "Unknown artist")
+          }</div>
+          <div class="release-hero__meta">
+            <div>
+              <span class="release-fact__key">Year</span>
+              <span class="release-fact__val">${escapeHtml(release.year || "—")}</span>
+            </div>
+            <div>
+              <span class="release-fact__key">Type</span>
+              <span class="release-fact__val">${escapeHtml(release.type || "—")}</span>
+            </div>
+            <div>
+              <span class="release-fact__key">Rating</span>
+              <span class="release-fact__val">${
+                release.rating
+                  ? `<span class="rating-badge">${escapeHtml(release.rating)}</span>`
+                  : "UNRATED"
+              }</span>
+            </div>
+            <div>
+              <span class="release-fact__key">Genres</span>
+              <span class="release-fact__val">${genreLinks || "—"}</span>
+            </div>
+          </div>
         </div>
-        <div class="meta-row">
-          <span class="meta-key">TYPE</span>
-          <span class="meta-val">${escapeHtml(release.type || "—")}</span>
+      </section>
+
+      <div class="editorial-grid">
+        <div class="editorial-main">
+          <section class="section">
+            <div class="section__label">History</div>
+            ${renderProse(release.history, "No history written yet.")}
+          </section>
+
+          <section class="section">
+            <div class="section__label">My review</div>
+            ${renderProse(release.review, "No review written yet.")}
+          </section>
         </div>
-        <div class="meta-row">
-          <span class="meta-key">YEAR</span>
-          <span class="meta-val">${escapeHtml(release.year || "—")}</span>
-        </div>
-        <div class="meta-row">
-          <span class="meta-key">GENRES</span>
-          <span class="meta-val">${genreLinks || "—"}</span>
-        </div>
-        <div class="meta-row">
-          <span class="meta-key">RATING</span>
-          <span class="meta-val">${escapeHtml(release.rating || "UNRATED")}</span>
-        </div>
+
+        <aside class="editorial-rail" aria-label="Tracklist">
+          <div class="rail-card">
+            <div class="rail-card__title">Tracklist (${tracks.length})</div>
+            ${tracksHtml}
+          </div>
+        </aside>
       </div>
     `;
 
@@ -551,7 +792,7 @@
         openLightbox(
           release.cover,
           release.title,
-          [artist ? artist.name : "", release.year || "", release.type || ""].filter(Boolean).join(" · ")
+          [artist ? artist.name : release.artist || "", release.year || "", release.type || ""].filter(Boolean).join(" · ")
         );
       });
     }
@@ -564,74 +805,75 @@
       return;
     }
 
-    setBreadcrumb([
-      { label: "ARTISTS", href: "#/index/artists" },
-      { label: artist.name }
-    ]);
-
+    setPageTitle(artist.name);
     const artistReleases = getReleasesByArtist(artist.id);
     const artistGenres = getArtistGenres(artist);
 
-    const releasesHtml = artistReleases.length
-      ? `<div class="photo-grid">${artistReleases.map((r) => renderReleaseCard(r)).join("")}</div>`
-      : `<p class="desc-empty">No releases added yet.</p>`;
-
-    const genresHtml = artistGenres.length
-      ? `<div class="folder-grid">${artistGenres
-          .map((g) => renderFolderCard(g.name, `${getReleasesInGenre(g.id).length} total`, `#/genre/${encodeURIComponent(g.id)}`))
-          .join("")}</div>`
-      : `<p class="desc-empty">No genres linked yet.</p>`;
+    const metaParts = [];
+    if (artist.origin) metaParts.push(artist.origin);
+    if (artist.active) metaParts.push(artist.active);
+    metaParts.push(plural(artistReleases.length, "release", "releases"));
 
     mainEl.innerHTML = `
-      <h1 class="page-title">${escapeHtml(artist.name)}</h1>
+      ${renderBreadcrumb([
+        { label: "Artists", href: "#/index/artists" },
+        { label: artist.name }
+      ])}
 
-      <section class="section">
-        <h2 class="section__title">BIO</h2>
-        ${renderProse(artist.bio, "Artist page backbone — bio and layout pending.")}
+      <section class="hero">
+        <div>
+          <h1 class="hero__title">${escapeHtml(artist.name)}</h1>
+          <div class="hero__meta">${metaParts.map((p, i) => `${i > 0 ? `<span class="hero__dot">·</span>` : ""}<span>${escapeHtml(p)}</span>`).join("")}</div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-box">
+            <span class="stat-box__num">${artistReleases.length}</span>
+            <span class="stat-box__label">Releases</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__num">${artistGenres.length}</span>
+            <span class="stat-box__label">Genres</span>
+          </div>
+        </div>
       </section>
 
       <section class="section">
-        <h2 class="section__title">RELEASES (${artistReleases.length})</h2>
-        ${releasesHtml}
+        <div class="section__head">
+          <h2 class="section__heading">Releases <span class="section__count">${artistReleases.length}</span></h2>
+        </div>
+        ${renderShelf(artistReleases, "artist-shelf", false)}
       </section>
 
-      <section class="section">
-        <h2 class="section__title">GENRES (${artistGenres.length})</h2>
-        ${genresHtml}
-      </section>
+      <div class="editorial-grid">
+        <div class="editorial-main">
+          <section class="section">
+            <div class="section__label">Bio</div>
+            ${renderProse(artist.bio, "Artist page backbone — bio pending.")}
+          </section>
+        </div>
+
+        <aside class="editorial-rail" aria-label="Artist genres">
+          <div class="rail-card">
+            <div class="rail-card__title">Genres (${artistGenres.length})</div>
+            ${
+              artistGenres.length
+                ? `<div class="row-list">${artistGenres
+                    .map((g) => `<a class="row-item" href="#/genre/${encodeURIComponent(g.id)}"><span class="row-item__main">${escapeHtml(g.name)}</span></a>`)
+                    .join("")}</div>`
+                : `<p class="empty-note">No genres linked yet.</p>`
+            }
+          </div>
+        </aside>
+      </div>
     `;
 
-    descEl.innerHTML = `
-      <div class="desc__title">${escapeHtml(artist.name)}</div>
-      <div class="desc__path">/artists/${escapeHtml(artist.id)}</div>
-      <div class="meta-list">
-        <div class="meta-row">
-          <span class="meta-key">ORIGIN</span>
-          <span class="meta-val">${escapeHtml(artist.origin || "—")}</span>
-        </div>
-        <div class="meta-row">
-          <span class="meta-key">ACTIVE</span>
-          <span class="meta-val">${escapeHtml(artist.active || "—")}</span>
-        </div>
-        <div class="meta-row">
-          <span class="meta-key">RELEASES</span>
-          <span class="meta-val">${artistReleases.length}</span>
-        </div>
-      </div>
-      <div class="desc__section">
-        <p class="desc-empty">Backbone view — artist layout to be expanded later.</p>
-      </div>
-    `;
+    initShelves();
   }
 
   function renderIndex(tabParam) {
     const validTabs = ["all", "genres", "releases", "artists"];
     const tab = validTabs.includes(tabParam) ? tabParam : "all";
-
-    setBreadcrumb([
-      { label: "INDEX", href: "#/index" },
-      ...(tab !== "all" ? [{ label: tab.toUpperCase() }] : [])
-    ]);
+    setPageTitle(tab === "all" ? "Index" : `Index — ${tab}`);
 
     const tabsHtml = validTabs
       .map(
@@ -649,14 +891,14 @@
         case "title":
           return a.title.localeCompare(b.title) * dir;
         case "artist": {
-          const an = artistMap.get(a.artist)?.name || "";
-          const bn = artistMap.get(b.artist)?.name || "";
+          const an = artistMap.get(a.artist)?.name || a.artist || "";
+          const bn = artistMap.get(b.artist)?.name || b.artist || "";
           return an.localeCompare(bn) * dir;
         }
         case "type":
           return String(a.type || "").localeCompare(String(b.type || "")) * dir;
         case "rating":
-          return String(a.rating || "").localeCompare(String(b.rating || "")) * dir;
+          return ((parseRatingValue(a.rating) ?? -1) - (parseRatingValue(b.rating) ?? -1)) * dir;
         case "year":
         default:
           return ((a.year || 0) - (b.year || 0)) * dir || a.title.localeCompare(b.title);
@@ -670,23 +912,21 @@
 
     const genresSection = `
       <section class="section">
-        <h2 class="section__title">GENRES (${sortedGenres.length})</h2>
+        <div class="section__label">Genres (${sortedGenres.length})</div>
         ${
           sortedGenres.length
-            ? `<div class="row-list">
-                ${sortedGenres
-                  .map((g) => {
-                    const parent = g.parent ? genreMap.get(g.parent)?.name : "MAIN";
-                    const relCount = getReleasesInGenre(g.id).length;
-                    return `
-                      <a class="row-item" href="#/genre/${encodeURIComponent(g.id)}">
-                        <span class="row-item__main">${escapeHtml(g.name)}</span>
-                        <span class="row-item__meta">${escapeHtml([parent, plural(relCount, "release", "releases")].filter(Boolean).join(" · "))}</span>
-                      </a>
-                    `;
-                  })
-                  .join("")}
-              </div>`
+            ? `<div class="row-list">${sortedGenres
+                .map((g) => {
+                  const parent = g.parent ? genreMap.get(g.parent)?.name : "MAIN";
+                  const relCount = getReleasesInGenre(g.id).length;
+                  return `
+                    <a class="row-item" href="#/genre/${encodeURIComponent(g.id)}">
+                      <span class="row-item__main">${escapeHtml(g.name)}</span>
+                      <span class="row-item__meta">${escapeHtml([parent, plural(relCount, "release", "releases")].join(" · "))}</span>
+                    </a>
+                  `;
+                })
+                .join("")}</div>`
             : `<p class="empty">No genres indexed yet.</p>`
         }
       </section>
@@ -694,7 +934,7 @@
 
     const releasesSection = `
       <section class="section">
-        <h2 class="section__title">RELEASES (${sortedReleases.length})</h2>
+        <div class="section__label">Releases (${sortedReleases.length})</div>
         ${
           sortedReleases.length
             ? `
@@ -702,12 +942,12 @@
                 <table class="index-table">
                   <thead>
                     <tr>
-                      <th><button type="button" class="sort-btn" data-sort="title">TITLE${sortArrow("title")}</button></th>
-                      <th><button type="button" class="sort-btn" data-sort="artist">ARTIST${sortArrow("artist")}</button></th>
-                      <th><button type="button" class="sort-btn" data-sort="year">YEAR${sortArrow("year")}</button></th>
-                      <th><button type="button" class="sort-btn" data-sort="type">TYPE${sortArrow("type")}</button></th>
-                      <th>GENRE</th>
-                      <th><button type="button" class="sort-btn" data-sort="rating">RATING${sortArrow("rating")}</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="title">Title${sortArrow("title")}</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="artist">Artist${sortArrow("artist")}</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="year">Year${sortArrow("year")}</button></th>
+                      <th><button type="button" class="sort-btn" data-sort="type">Type${sortArrow("type")}</button></th>
+                      <th>Genre</th>
+                      <th><button type="button" class="sort-btn" data-sort="rating">Rating${sortArrow("rating")}</button></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -722,7 +962,7 @@
                             <td>${
                               artist
                                 ? `<a class="inline-link" href="#/artist/${encodeURIComponent(artist.id)}">${escapeHtml(artist.name)}</a>`
-                                : "—"
+                                : escapeHtml(r.artist || "—")
                             }</td>
                             <td>${escapeHtml(r.year || "—")}</td>
                             <td>${escapeHtml(r.type || "—")}</td>
@@ -747,24 +987,20 @@
 
     const artistsSection = `
       <section class="section">
-        <h2 class="section__title">ARTISTS (${sortedArtists.length})</h2>
+        <div class="section__label">Artists (${sortedArtists.length})</div>
         ${
           sortedArtists.length
-            ? `
-              <div class="row-list">
-                ${sortedArtists
-                  .map((a) => {
-                    const count = getReleasesByArtist(a.id).length;
-                    return `
-                      <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
-                        <span class="row-item__main">${escapeHtml(a.name)}</span>
-                        <span class="row-item__meta">${escapeHtml([a.origin, plural(count, "release", "releases")].filter(Boolean).join(" · "))}</span>
-                      </a>
-                    `;
-                  })
-                  .join("")}
-              </div>
-            `
+            ? `<div class="row-list">${sortedArtists
+                .map((a) => {
+                  const count = getReleasesByArtist(a.id).length;
+                  return `
+                    <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
+                      <span class="row-item__main">${escapeHtml(a.name)}</span>
+                      <span class="row-item__meta">${escapeHtml([a.origin, plural(count, "release", "releases")].filter(Boolean).join(" · "))}</span>
+                    </a>
+                  `;
+                })
+                .join("")}</div>`
             : `<p class="empty">No artists indexed yet.</p>`
         }
       </section>
@@ -777,22 +1013,34 @@
     if (tab === "artists") body = artistsSection;
 
     mainEl.innerHTML = `
-      <h1 class="page-title">INDEX</h1>
+      ${renderBreadcrumb([
+        { label: "Index", href: "#/index" },
+        ...(tab !== "all" ? [{ label: tab }] : [])
+      ])}
+
+      <section class="hero hero--simple">
+        <div>
+          <h1 class="hero__title">Index</h1>
+          <p class="hero__summary">Flat directory across every genre, release, and artist in the archive.</p>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-box">
+            <span class="stat-box__num">${genres.length}</span>
+            <span class="stat-box__label">Genres</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__num">${releases.length}</span>
+            <span class="stat-box__label">Releases</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__num">${artists.length}</span>
+            <span class="stat-box__label">Artists</span>
+          </div>
+        </div>
+      </section>
+
       <div class="tabs">${tabsHtml}</div>
       ${body}
-    `;
-
-    descEl.innerHTML = `
-      <div class="desc__title">INDEX</div>
-      <div class="desc__path">/index${tab === "all" ? "" : `/${tab}`}</div>
-      <div class="desc__text">Flat directory across every genre, release, and artist in the archive.</div>
-      <div class="desc__section">
-        <div class="meta-list">
-          <div class="meta-row"><span class="meta-key">GENRES</span><span class="meta-val">${genres.length}</span></div>
-          <div class="meta-row"><span class="meta-key">RELEASES</span><span class="meta-val">${releases.length}</span></div>
-          <div class="meta-row"><span class="meta-key">ARTISTS</span><span class="meta-val">${artists.length}</span></div>
-        </div>
-      </div>
     `;
 
     mainEl.querySelectorAll(".sort-btn").forEach((btn) => {
@@ -802,7 +1050,7 @@
           sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
         } else {
           sortState.key = key;
-          sortState.dir = key === "year" ? "desc" : "asc";
+          sortState.dir = key === "year" || key === "rating" ? "desc" : "asc";
         }
         renderIndex(tab);
       });
@@ -812,25 +1060,24 @@
   function renderSearch(rawQuery) {
     const query = rawQuery.trim();
     const nq = normalize(query);
-
-    setBreadcrumb([{ label: "SEARCH" }]);
+    setPageTitle(query ? `Search: ${query}` : "Search");
 
     if (!nq) {
       mainEl.innerHTML = `
-        <h1 class="page-title">SEARCH</h1>
-        <p class="empty">Type a genre, artist, release title, or year in the top bar.</p>
-      `;
-      descEl.innerHTML = `
-        <div class="desc__title">SEARCH</div>
-        <div class="desc__path">/search</div>
-        <div class="desc__text">Matches genre names, histories, characteristics, artists, release titles, years, reviews, and tracklists. Diacritics are ignored.</div>
+        ${renderBreadcrumb([{ label: "Search" }])}
+        <section class="hero hero--simple">
+          <div>
+            <h1 class="hero__title">Search</h1>
+            <p class="hero__summary">Type a genre, artist, release title, year, review keyword, or track name in the top bar.</p>
+          </div>
+        </section>
       `;
       return;
     }
 
     const matchedGenres = genres
       .filter((g) => {
-        const haystack = `${g.name} ${g.id} ${stringifyField(g.aka)} ${g.origin || ""} ${g.history || ""} ${stringifyField(g.characteristics)}`;
+        const haystack = `${g.name} ${g.id} ${formatAka(g.aka)} ${g.origin || ""} ${g.history || ""} ${stringifyField(g.characteristics)}`;
         return normalize(haystack).includes(nq);
       })
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -841,7 +1088,7 @@
 
     const matchedReleases = releases
       .filter((r) => {
-        const artistName = artistMap.get(r.artist)?.name || "";
+        const artistName = artistMap.get(r.artist)?.name || r.artist || "";
         const genreNames = (Array.isArray(r.genres) ? r.genres : [])
           .map((gid) => genreMap.get(gid)?.name || "")
           .join(" ");
@@ -854,7 +1101,27 @@
     const total = matchedGenres.length + matchedArtists.length + matchedReleases.length;
 
     mainEl.innerHTML = `
-      <h1 class="page-title">SEARCH: ${escapeHtml(query)}</h1>
+      ${renderBreadcrumb([{ label: "Search" }])}
+      <section class="hero hero--simple">
+        <div>
+          <h1 class="hero__title">${escapeHtml(query)}</h1>
+          <div class="hero__meta"><span>${plural(total, "match", "matches")}</span></div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-box">
+            <span class="stat-box__num">${matchedReleases.length}</span>
+            <span class="stat-box__label">Releases</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__num">${matchedArtists.length}</span>
+            <span class="stat-box__label">Artists</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-box__num">${matchedGenres.length}</span>
+            <span class="stat-box__label">Genres</span>
+          </div>
+        </div>
+      </section>
 
       ${total === 0 ? `<p class="empty">No matches for "${escapeHtml(query)}".</p>` : ""}
 
@@ -862,8 +1129,10 @@
         matchedReleases.length
           ? `
             <section class="section">
-              <h2 class="section__title">RELEASES (${matchedReleases.length})</h2>
-              <div class="photo-grid">${matchedReleases.map((r) => renderReleaseCard(r)).join("")}</div>
+              <div class="section__head">
+                <h2 class="section__heading">Releases <span class="section__count">${matchedReleases.length}</span></h2>
+              </div>
+              <div class="shelf is-grid">${matchedReleases.map((r) => renderReleaseCard(r, null)).join("")}</div>
             </section>
           `
           : ""
@@ -873,20 +1142,18 @@
         matchedArtists.length
           ? `
             <section class="section">
-              <h2 class="section__title">ARTISTS (${matchedArtists.length})</h2>
-              <div class="row-list">
-                ${matchedArtists
-                  .map((a) => {
-                    const count = getReleasesByArtist(a.id).length;
-                    return `
-                      <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
-                        <span class="row-item__main">${escapeHtml(a.name)}</span>
-                        <span class="row-item__meta">${escapeHtml([a.origin, plural(count, "release", "releases")].filter(Boolean).join(" · "))}</span>
-                      </a>
-                    `;
-                  })
-                  .join("")}
-              </div>
+              <div class="section__label">Artists (${matchedArtists.length})</div>
+              <div class="row-list">${matchedArtists
+                .map((a) => {
+                  const count = getReleasesByArtist(a.id).length;
+                  return `
+                    <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
+                      <span class="row-item__main">${escapeHtml(a.name)}</span>
+                      <span class="row-item__meta">${escapeHtml([a.origin, plural(count, "release", "releases")].filter(Boolean).join(" · "))}</span>
+                    </a>
+                  `;
+                })
+                .join("")}</div>
             </section>
           `
           : ""
@@ -896,46 +1163,32 @@
         matchedGenres.length
           ? `
             <section class="section">
-              <h2 class="section__title">GENRES (${matchedGenres.length})</h2>
-              <div class="folder-grid">
-                ${matchedGenres
-                  .map((g) => {
-                    const parent = g.parent ? genreMap.get(g.parent)?.name : "MAIN";
-                    return renderFolderCard(g.name, parent || "MAIN", `#/genre/${encodeURIComponent(g.id)}`);
-                  })
-                  .join("")}
-              </div>
+              <div class="section__label">Genres (${matchedGenres.length})</div>
+              <div class="genre-grid">${matchedGenres.map((g, i) => renderGenreCard(g, i)).join("")}</div>
             </section>
           `
           : ""
       }
     `;
-
-    descEl.innerHTML = `
-      <div class="desc__title">RESULTS</div>
-      <div class="desc__path">/search?q=${escapeHtml(query)}</div>
-      <div class="meta-list">
-        <div class="meta-row"><span class="meta-key">TOTAL</span><span class="meta-val">${total}</span></div>
-        <div class="meta-row"><span class="meta-key">RELEASES</span><span class="meta-val">${matchedReleases.length}</span></div>
-        <div class="meta-row"><span class="meta-key">ARTISTS</span><span class="meta-val">${matchedArtists.length}</span></div>
-        <div class="meta-row"><span class="meta-key">GENRES</span><span class="meta-val">${matchedGenres.length}</span></div>
-      </div>
-    `;
   }
 
   function renderNotFound(message) {
-    setBreadcrumb([{ label: "404" }]);
+    setPageTitle("Not found");
     mainEl.innerHTML = `
-      <h1 class="page-title">NOT FOUND</h1>
-      <p class="empty">${escapeHtml(message)}</p>
-      <p><a class="inline-link" style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;" href="#/">Return to genres</a></p>
-    `;
-    descEl.innerHTML = `
-      <div class="desc__title">404</div>
-      <div class="desc__path">/not-found</div>
-      <div class="desc-empty">Missing entry or invalid route.</div>
+      ${renderBreadcrumb([{ label: "404" }])}
+      <section class="hero hero--simple">
+        <div>
+          <h1 class="hero__title">Not found</h1>
+          <p class="hero__summary">${escapeHtml(message)}</p>
+          <div class="hero__actions">
+            <a class="btn" href="#/">Return to genres</a>
+          </div>
+        </div>
+      </section>
     `;
   }
+
+  /* ---------- Lightbox ---------- */
 
   function openLightbox(src, title, desc) {
     lightboxImgEl.setAttribute("data-ready", "false");
@@ -964,6 +1217,8 @@
     lightboxImgEl.removeAttribute("src");
   }
 
+  /* ---------- Router & Events ---------- */
+
   function parseHash() {
     const raw = window.location.hash.replace(/^#/, "") || "/";
     const [pathPart, queryPart = ""] = raw.split("?");
@@ -983,6 +1238,7 @@
     const { segments, params } = parseHash();
     const first = segments[0] || "";
 
+    navGenresEl.classList.toggle("is-active", first === "" || first === "genre");
     navIndexEl.classList.toggle("is-active", first === "index");
 
     if (first !== "search" && document.activeElement !== searchInputEl) {
@@ -1027,17 +1283,27 @@
       return;
     }
 
-    const expandBtn = e.target.closest("[data-expand-releases]");
-    if (expandBtn) {
-      const total = expandBtn.getAttribute("data-expand-releases");
-      const expanded = expandBtn.getAttribute("aria-expanded") === "true";
-      const section = expandBtn.closest(".collapse__body") || expandBtn.parentElement;
-      if (!section) return;
-      section.querySelectorAll("[data-release-extra]").forEach((card) => {
-        card.hidden = expanded;
-      });
-      expandBtn.setAttribute("aria-expanded", String(!expanded));
-      expandBtn.textContent = expanded ? `SHOW ALL (${total})` : "SHOW LESS";
+    const toggleGridBtn = e.target.closest("[data-toggle-grid]");
+    if (toggleGridBtn) {
+      const shelfId = toggleGridBtn.getAttribute("data-toggle-grid");
+      const shelf = document.getElementById(shelfId);
+      const wrap = shelf?.closest("[data-shelf-wrap]");
+      if (!shelf || !wrap) return;
+      const isGrid = shelf.classList.toggle("is-grid");
+      toggleGridBtn.setAttribute("aria-expanded", String(isGrid));
+      toggleGridBtn.textContent = isGrid ? "COMPACT SHELF" : `VIEW ALL (${shelf.children.length})`;
+      updateShelfArrows(wrap);
+      return;
+    }
+
+    const scrollBtn = e.target.closest("[data-scroll-to]");
+    if (scrollBtn) {
+      const targetId = scrollBtn.getAttribute("data-scroll-to");
+      const target = document.getElementById(targetId);
+      if (target) {
+        if (target.tagName === "DETAILS") target.open = true;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
   });
 
@@ -1088,6 +1354,10 @@
       searchInputEl.focus();
       searchInputEl.select();
     }
+  });
+
+  window.addEventListener("resize", () => {
+    mainEl.querySelectorAll("[data-shelf-wrap]").forEach(updateShelfArrows);
   });
 
   window.addEventListener("hashchange", () => route());

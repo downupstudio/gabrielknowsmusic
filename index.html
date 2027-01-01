@@ -4,17 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>gabrielknowsmusic</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("gkm-theme");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="nav">
-    <div class="nav__inner">
-      <nav class="breadcrumb" id="breadcrumb" aria-label="Breadcrumb"></nav>
-      <div class="nav__tools">
-        <a class="nav__link" id="nav-index" href="#/index">INDEX</a>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#/">gabrielknowsmusic</a>
+
+      <nav class="topbar__tools" aria-label="Primary">
+        <a class="topbar__link" id="nav-genres" href="#/">GENRES</a>
+        <a class="topbar__link" id="nav-index" href="#/index">INDEX</a>
+
         <form class="search-form" id="search-form" role="search">
           <input
             class="search-input"
@@ -26,16 +42,35 @@
             spellcheck="false"
           >
         </form>
-      </div>
+
+        <button
+          type="button"
+          class="theme-btn"
+          id="theme-toggle"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+        >
+          <span class="theme-btn__swatch" aria-hidden="true"></span>
+          <span id="theme-label">DARK</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <main class="explorer">
-    <div class="explorer__main" id="main-content">
-      <p class="loading">LOADING...</p>
-    </div>
-    <aside class="explorer__desc" id="desc-panel" aria-label="Details"></aside>
+  <main class="page" id="main-content">
+    <p class="loading">LOADING...</p>
   </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <span id="footer-brand">gabrielknowsmusic</span>
+      <span class="footer__meta">
+        <a class="inline-link" href="#/">GENRES</a>
+        <span aria-hidden="true">·</span>
+        <a class="inline-link" href="#/index">INDEX</a>
+      </span>
+    </div>
+  </footer>
 
   <div class="lightbox" id="lightbox" data-open="false" aria-hidden="true">
     <div class="lightbox__bar">
