@@ -3,7 +3,7 @@
       name: "",
       parent: "",
       origin: "",
-      description: ""
+      description: "",
       aka: [],
       history: "",
       characteristics: ""
