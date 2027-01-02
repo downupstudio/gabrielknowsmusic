@@ -3,7 +3,7 @@
 
   const DATA = window.SITE_DATA || { site: {}, genres: [], scenes: [], artists: [], releases: [] };
   const SITE_TITLE = String(DATA.site?.title || "gabrielknowsmusic").trim() || "gabrielknowsmusic";
-  const DEFAULT_MISSION = "Editorial catalog of genres, scenes, artists, and releases.";
+  const DEFAULT_MISSION = "";
   const THEME_KEY = "gkm-theme";
 
   const genres = Array.isArray(DATA.genres)
@@ -894,9 +894,7 @@
         </div>
 
         <div class="hero__sub">
-          <div class="hero__mission">
-            <p>${escapeHtml(missionText)}</p>
-          </div>
+          ${missionText ? `<div class="hero__mission"><p>${escapeHtml(missionText)}</p></div>` : ""}
           <div class="hero__stats" role="region" aria-label="Archive statistics">
             <div class="stat-cell">
               <span class="stat-cell__label">Last Updated</span>
@@ -910,14 +908,18 @@
               <span class="stat-cell__label">Scenes</span>
               <span class="stat-cell__val">${padCount(scenes.length)}</span>
             </div>
-            <div class="stat-cell">
-              <span class="stat-cell__label">Artists</span>
-              <span class="stat-cell__val">${padCount(artists.length)}</span>
-            </div>
-            <div class="stat-cell">
-              <span class="stat-cell__label">Releases</span>
-              <span class="stat-cell__val">${padCount(releases.length)}</span>
-            </div>
+            ${artists.length > 0 ? `
+              <div class="stat-cell">
+                <span class="stat-cell__label">Artists</span>
+                <span class="stat-cell__val">${padCount(artists.length)}</span>
+              </div>
+            ` : ""}
+            ${releases.length > 0 ? `
+              <div class="stat-cell">
+                <span class="stat-cell__label">Releases</span>
+                <span class="stat-cell__val">${padCount(releases.length)}</span>
+              </div>
+            ` : ""}
           </div>
         </div>
       </section>
