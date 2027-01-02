@@ -1,1395 +1,1947 @@
-:root {
-  --bg: #FFFFFF;
-  --surface: #F6F6F6;
-  --surface-2: #EFEFEF;
-  --ink: #111111;
-  --ink-2: #383838;
-  --ink-3: #636363;
-  --line: #111111;
-  --line-soft: #DCDCDC;
-  --accent: #1A46C7;
-  --accent-ink: #FFFFFF;
-  --font-serif: "IBM Plex Serif", Georgia, serif;
-  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --max-w: 1180px;
-  --pad-x: 24px;
-}
-
-html[data-theme="dark"] {
-  --bg: #0E0E0E;
-  --surface: #161616;
-  --surface-2: #1F1F1F;
-  --ink: #EBEBEB;
-  --ink-2: #C2C2C2;
-  --ink-3: #8F8F8F;
-  --line: #DCDCDC;
-  --line-soft: #2C2C2C;
-  --accent: #6E95FF;
-  --accent-ink: #0E0E0E;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  max-width: 100%;
-  overflow-x: clip;
-}
-
-html {
-  background: var(--bg);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button,
-input {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-img {
-  display: block;
-  max-width: 100%;
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.container {
-  width: 100%;
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding-inline: var(--pad-x);
-}
-
-.main {
-  flex: 1;
-  min-width: 0;
-  padding-top: 28px;
-  padding-bottom: 64px;
-}
-
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-
-.header-inner {
-  width: 100%;
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding-inline: var(--pad-x);
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-height: 52px;
-}
-
-.brand {
-  font-family: var(--font-serif);
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.brand:hover {
-  color: var(--accent);
-}
-
-.site-nav {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.nav__link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 52px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--ink-3);
-  white-space: nowrap;
-}
-
-.nav__link:hover {
-  color: var(--ink);
-}
-
-.nav__link.is-active {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.nav__link.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--accent);
-}
-
-.header-tools {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 9px;
-  border: 1px solid var(--line-soft);
-  background: var(--surface);
-  width: 220px;
-  min-width: 0;
-}
-
-.search:focus-within {
-  border-color: var(--line);
-  background: var(--bg);
-}
-
-.search__icon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  fill: none;
-  stroke: var(--ink-3);
-  stroke-width: 1.6;
-}
-
-.search__input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  font-size: 0.82rem;
-  outline: none;
-}
-
-.search__input::placeholder {
-  color: var(--ink-3);
-}
-
-.search__kbd {
-  flex-shrink: 0;
-  padding: 0 4px;
-  border: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  color: var(--ink-3);
-}
-
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line-soft);
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--ink-2);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.theme-toggle:hover {
-  border-color: var(--line);
-  color: var(--ink);
-}
-
-.theme-toggle__icon {
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-}
-
-.theme-toggle__icon svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-3);
-}
-
-.breadcrumb a {
-  color: var(--accent);
-}
-
-.breadcrumb a:hover {
-  text-decoration: underline;
-}
-
-.breadcrumb__current {
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
-}
-
-.page-head {
-  padding-bottom: 20px;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.page-head__title {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: clamp(1.65rem, 3.2vw, 2.35rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
-}
-
-.page-head__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-top: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.page-head__desc {
-  margin: 12px 0 0;
-  max-width: 68ch;
-  font-size: 0.94rem;
-  line-height: 1.6;
-  color: var(--ink-2);
-}
-
-.page-head__actions {
-  margin-top: 12px;
-}
-
-.section {
-  min-width: 0;
-  margin-bottom: 40px;
-}
-
-.section__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 8px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.section__title {
-  margin: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-family: var(--font-sans);
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.section__count {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 400;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.section__controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--line-soft);
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.btn:hover:not(:disabled) {
-  border-color: var(--line);
-  background: var(--surface);
-}
-
-.btn--primary {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.btn--primary:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-
-.btn--icon {
-  width: 30px;
-  padding: 0;
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.btn[hidden] {
-  display: none;
-}
-
-.text-link {
-  padding: 0;
-  color: var(--accent);
-  font-size: 0.84rem;
-  font-weight: 500;
-}
-
-.text-link:hover {
-  text-decoration: underline;
-}
-
-.inline-link {
-  color: var(--accent);
-}
-
-.inline-link:hover {
-  text-decoration: underline;
-}
-
-.dir-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.dir-grid:has(.dir-card:only-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.dir-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--line-soft);
-  background: var(--bg);
-}
-
-.dir-card:hover {
-  border-color: var(--ink-3);
-}
-
-.dir-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  min-width: 0;
-}
-
-.dir-card__name {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-}
-
-.dir-card__name a:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.dir-card__stat,
-.dir-card__meta,
-.dir-card__aka {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.dir-card__desc {
-  margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
-.dir-card__subs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  padding-top: 2px;
-  font-size: 0.8rem;
-}
-
-.dir-card__sublink {
-  color: var(--accent);
-}
-
-.dir-card__sublink:hover {
-  text-decoration: underline;
-}
-
-.dir-card__sublink--more {
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-}
-
-.dir-card__covers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: auto;
-  padding-top: 8px;
-}
-
-.dir-card__covers a {
-  display: block;
-  border: 1px solid var(--line-soft);
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.dir-card__covers a:hover {
-  border-color: var(--line);
-}
-
-.dir-card__covers img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-}
-
-.shelf {
-  display: flex;
-  gap: 14px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  padding-bottom: 10px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-soft) transparent;
-}
-
-.shelf.is-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 22px 14px;
-  overflow-x: visible;
-  padding-bottom: 0;
-}
-
-.release-card {
-  flex: 0 0 176px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  scroll-snap-align: start;
-}
-
-.shelf.is-grid .release-card {
-  flex: none;
-}
-
-.release-card__media {
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  overflow: hidden;
-}
-
-.release-card:hover .release-card__media {
-  border-color: var(--line);
-}
-
-.release-card__media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.cover-fallback {
-  padding: 12px;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--ink-3);
-}
-
-.release-card__info {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  min-width: 0;
-}
-
-.release-card__rank {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--ink-3);
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-}
-
-.release-card__text {
-  min-width: 0;
-}
-
-.release-card__title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.release-card:hover .release-card__title {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.release-card__sub {
-  margin-top: 2px;
-  font-size: 0.76rem;
-  color: var(--ink-3);
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.release-hero {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 28px;
-  padding-bottom: 28px;
-  margin-bottom: 32px;
-  border-bottom: 1px solid var(--line-soft);
-  align-items: start;
-}
-
-.release-hero__media-col {
-  min-width: 0;
-}
-
-.release-hero__meta-col {
-  min-width: 0;
-}
-
-.release-hero__cover-btn {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 1px solid var(--line-soft);
-  background: var(--surface);
-}
-
-.release-hero__cover-btn:hover {
-  border-color: var(--line);
-}
-
-.release-hero__cover-btn img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-}
-
-.release-hero__placeholder {
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  border: 1px solid var(--line-soft);
-  background: var(--surface);
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-3);
-  text-align: center;
-}
-
-.release-hero__artist {
-  margin-top: 6px;
-  font-size: 1.05rem;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.release-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  margin: 20px 0 0;
-  border-top: 1px solid var(--line-soft);
-}
-
-.release-facts dt,
-.release-facts dd {
-  margin: 0;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 0.86rem;
-}
-
-.release-facts dt {
-  padding-right: 20px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-3);
-}
-
-.release-facts dd {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-.rating-badge {
-  display: inline-block;
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.editorial-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 32px;
-  align-items: start;
-}
-
-.editorial-grid--single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.editorial-main,
-.editorial-rail {
-  min-width: 0;
-}
-
-.editorial-grid--single .editorial-main {
-  max-width: 72ch;
-}
-
-.editorial-rail {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.panel {
-  border: 1px solid var(--line-soft);
-  background: var(--surface);
-  padding: 14px;
-}
-
-.panel__title {
-  padding-bottom: 7px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.meta-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.meta-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: 0.83rem;
-}
-
-.meta-row:last-child {
-  border-bottom: 0;
-}
-
-.meta-key {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-3);
-}
-
-.meta-val {
-  min-width: 0;
-  text-align: right;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-.toc-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.toc-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 5px 0;
-  text-align: left;
-  font-size: 0.84rem;
-  color: var(--accent);
-}
-
-.toc-btn:hover {
-  text-decoration: underline;
-}
-
-.toc-btn__count {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.prose {
-  max-width: 68ch;
-  color: var(--ink-2);
-  font-size: 0.94rem;
-  line-height: 1.65;
-}
-
-.prose p {
-  margin: 0 0 14px;
-}
-
-.prose p:last-child {
-  margin-bottom: 0;
-}
-
-.bullet-list {
-  margin: 0;
-  padding-left: 18px;
-  max-width: 66ch;
-  color: var(--ink-2);
-  font-size: 0.92rem;
-  line-height: 1.6;
-}
-
-.bullet-list li {
-  margin-bottom: 6px;
-}
-
-.tree-list {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line-soft);
-}
-
-.tree-children .tree-list {
-  border-top: 0;
-  margin-left: 18px;
-  border-left: 1px solid var(--line-soft);
-}
-
-.tree-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.tree-row:hover {
-  background: var(--surface);
-}
-
-.tree-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  border: 1px solid var(--line-soft);
-  color: var(--ink-2);
-}
-
-.tree-toggle svg {
-  width: 11px;
-  height: 11px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  transition: transform 0.14s ease;
-}
-
-.tree-toggle[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-.tree-spacer {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  flex-shrink: 0;
-  color: var(--ink-3);
-}
-
-.tree-link {
-  font-weight: 600;
-  color: var(--accent);
-  overflow-wrap: anywhere;
-}
-
-.tree-link:hover {
-  text-decoration: underline;
-}
-
-.tree-meta {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.row-list {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line-soft);
-}
-
-.row-list--panel {
-  border-top: 0;
-}
-
-.row-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 16px;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-a.row-item:hover {
-  background: var(--surface);
-}
-
-.row-item__main {
-  min-width: 0;
-  font-size: 0.88rem;
-  overflow-wrap: break-word;
-}
-
-a.row-item .row-item__main {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-a.row-item:hover .row-item__main {
-  text-decoration: underline;
-}
-
-.row-item__meta {
-  min-width: 0;
-  max-width: 100%;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: break-word;
-}
-
-.row-list--panel .row-item {
-  flex-wrap: nowrap;
-  gap: 12px;
-}
-
-.row-list--panel .row-item__meta {
-  flex-shrink: 0;
-}
-
-.track-num {
-  display: inline-block;
-  width: 24px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  margin-bottom: 28px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.tab {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 9px 16px;
-  font-size: 0.84rem;
-  font-weight: 500;
-  color: var(--ink-3);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.tab:hover {
-  color: var(--ink);
-}
-
-.tab.is-active {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.tab.is-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--accent);
-}
-
-.tab__count {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.index-table-wrap {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--line-soft);
-}
-
-.index-table {
-  width: 100%;
-  min-width: 660px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.index-table th {
-  padding: 9px 12px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  border-right: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-.index-table th:last-child,
-.index-table td:last-child {
-  border-right: 0;
-}
-
-.index-table td {
-  padding: 9px 12px;
-  border-bottom: 1px solid var(--line-soft);
-  border-right: 1px solid var(--line-soft);
-  font-size: 0.85rem;
-  vertical-align: top;
-  font-variant-numeric: tabular-nums;
-}
-
-.index-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.index-table tbody tr:hover td {
-  background: var(--surface);
-}
-
-.sort-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-}
-
-.sort-btn:hover {
-  color: var(--accent);
-}
-
-.status-text {
-  padding: 16px 0;
-  font-size: 0.88rem;
-  color: var(--ink-3);
-}
-
-.site-footer {
-  margin-top: auto;
-  border-top: 1px solid var(--line-soft);
-  background: var(--bg);
-}
-
-.footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding-top: 18px;
-  padding-bottom: 22px;
-}
-
-.footer__brand {
-  font-family: var(--font-serif);
-  font-size: 0.96rem;
-  font-weight: 700;
-}
-
-.footer-right {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-}
-
-.footer__link {
-  padding: 0;
-  font-size: 0.8rem;
-  color: var(--ink-3);
-}
-
-.footer__link:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.lightbox {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(14, 14, 14, 0.94);
-  color: #EBEBEB;
-}
-
-.lightbox[data-open="true"] {
-  display: flex;
-}
-
-.lightbox__close {
-  position: fixed;
-  top: 14px;
-  right: 14px;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(235, 235, 235, 0.35);
-  background: rgba(14, 14, 14, 0.7);
-  color: #EBEBEB;
-  font-size: 1.4rem;
-  line-height: 1;
-}
-
-.lightbox__close:hover {
-  border-color: #EBEBEB;
-}
-
-.lightbox__body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
-  max-height: 100%;
-}
-
-.lightbox__frame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(235, 235, 235, 0.25);
-  background: #161616;
-  min-width: 160px;
-  min-height: 160px;
-}
-
-.lightbox__img {
-  max-width: min(92vw, 720px);
-  max-height: 70dvh;
-  object-fit: contain;
-  display: none;
-}
-
-.lightbox__img[data-ready="true"] {
-  display: block;
-}
-
-.lightbox__status {
-  padding: 20px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: #A0A0A0;
-}
-
-.lightbox__caption {
-  text-align: center;
-}
-
-.lightbox__title {
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-.lightbox__desc {
-  margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: #A0A0A0;
-}
-
-@media (max-width: 900px) {
-  .editorial-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+(() => {
+  "use strict";
+
+  const DATA = window.SITE_DATA || { site: {}, genres: [], scenes: [], artists: [], releases: [] };
+  const SITE_TITLE = String(DATA.site?.title || "gabrielknowsmusic").trim() || "gabrielknowsmusic";
+  const THEME_KEY = "gkm-theme";
+
+  const genres = Array.isArray(DATA.genres)
+    ? DATA.genres.filter((g) => g && typeof g.id === "string" && g.id.trim() && g.name)
+    : [];
+  const scenes = Array.isArray(DATA.scenes)
+    ? DATA.scenes.filter((s) => s && typeof s.id === "string" && s.id.trim() && s.name)
+    : [];
+  const artists = Array.isArray(DATA.artists)
+    ? DATA.artists.filter((a) => a && typeof a.id === "string" && a.id.trim() && a.name)
+    : [];
+  const releases = Array.isArray(DATA.releases)
+    ? DATA.releases.filter((r) => r && typeof r.id === "string" && r.id.trim() && r.title)
+    : [];
+
+  const genreMap = new Map(genres.map((g) => [g.id, g]));
+  const sceneMap = new Map(scenes.map((s) => [s.id, s]));
+  const artistMap = new Map(artists.map((a) => [a.id, a]));
+  const releaseMap = new Map(releases.map((r) => [r.id, r]));
+
+  const mainEl = document.getElementById("main-content");
+  const navGenresEl = document.getElementById("nav-genres");
+  const navScenesEl = document.getElementById("nav-scenes");
+  const navIndexEl = document.getElementById("nav-index");
+  const searchFormEl = document.getElementById("search-form");
+  const searchInputEl = document.getElementById("search-input");
+  const themeToggleEl = document.getElementById("theme-toggle");
+  const themeIconEl = document.getElementById("theme-icon");
+  const themeLabelEl = document.getElementById("theme-label");
+  const footerBrandEl = document.getElementById("footer-brand");
+  const scrollTopBtnEl = document.getElementById("scroll-top-btn");
+
+  const lightboxEl = document.getElementById("lightbox");
+  const lightboxImgEl = document.getElementById("lightbox-img");
+  const lightboxStatusEl = document.getElementById("lightbox-status");
+  const lightboxTitleEl = document.getElementById("lightbox-title");
+  const lightboxDescEl = document.getElementById("lightbox-desc");
+  const lightboxCloseEl = document.getElementById("lightbox-close");
+
+  document.querySelector(".brand").textContent = SITE_TITLE;
+  if (footerBrandEl) footerBrandEl.textContent = SITE_TITLE;
+
+  const SUN_SVG = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>`;
+  const MOON_SVG = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>`;
+  const CHEVRON_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"></path></svg>`;
+
+  const sortState = { key: "year", dir: "desc" };
+  let lastNonSearchHash = "#/";
+
+  function syncThemeButton() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    themeLabelEl.textContent = isDark ? "Light" : "Dark";
+    themeIconEl.innerHTML = isDark ? SUN_SVG : MOON_SVG;
+    themeToggleEl.setAttribute("aria-pressed", String(isDark));
+    themeToggleEl.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
   }
 
-  .release-hero {
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 20px;
-  }
-}
+  themeToggleEl.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {}
+    syncThemeButton();
+  });
 
-@media (max-width: 768px) {
-  :root {
-    --pad-x: 16px;
-  }
+  syncThemeButton();
 
-  .site-header {
-    position: static;
-  }
+  scrollTopBtnEl?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 
-  .header-inner {
-    flex-wrap: wrap;
-    gap: 0;
-    padding-inline: 0;
-    min-height: 0;
-  }
-
-  .brand {
-    order: 1;
-    flex: 1 1 auto;
-    min-width: 0;
-    padding: 12px 16px;
-    font-size: 1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
-  .header-tools {
-    display: contents;
+  function normalize(value) {
+    return String(value ?? "")
+      .toLowerCase()
+      .replace(/\u0142/g, "l")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
   }
 
-  .theme-toggle {
-    order: 2;
-    min-height: 44px;
-    padding: 0 16px;
-    border: 0;
-    border-left: 1px solid var(--line-soft);
+  function toStringArray(value) {
+    const list = Array.isArray(value) ? value : (value != null && value !== "" ? [value] : []);
+    const seen = new Set();
+    const out = [];
+    for (const item of list) {
+      const str = String(item ?? "").trim();
+      if (str && !seen.has(str)) {
+        seen.add(str);
+        out.push(str);
+      }
+    }
+    return out;
   }
 
-  .theme-toggle__label {
-    display: none;
+  function formatNumber(n) {
+    return (Number(n) || 0).toLocaleString("en-US");
   }
 
-  .site-nav {
-    order: 3;
-    width: 100%;
-    gap: 0;
-    border-top: 1px solid var(--line-soft);
+  function plural(count, one, many) {
+    const n = Number(count) || 0;
+    return `${formatNumber(n)} ${n === 1 ? one : many}`;
   }
 
-  .nav__link {
-    flex: 1 1 0;
-    min-height: 40px;
-    justify-content: center;
-    padding: 0 8px;
-    border-right: 1px solid var(--line-soft);
+  function getSceneKind(scene) {
+    const raw = String(scene?.kind ?? scene?.type ?? "").trim().toLowerCase();
+    if (raw === "scene") return "scene";
+    if (raw === "movement") return "movement";
+    return "";
   }
 
-  .nav__link:last-child {
-    border-right: 0;
+  function formatSceneKind(scene) {
+    const kind = getSceneKind(scene);
+    if (kind === "scene") return "Scene";
+    if (kind === "movement") return "Movement";
+    return "";
   }
 
-  .search {
-    order: 4;
-    width: 100%;
-    border: 0;
-    border-top: 1px solid var(--line-soft);
-    padding: 10px 16px;
+  function getScenePeriod(scene) {
+    return String(scene?.period ?? scene?.active ?? scene?.years ?? "").trim();
   }
 
-  .search:focus-within {
-    border-color: var(--line-soft);
+  function getSceneCountParts(items) {
+    let sceneCount = 0;
+    let movementCount = 0;
+    let untypedCount = 0;
+    for (const item of items) {
+      const k = getSceneKind(item);
+      if (k === "scene") sceneCount++;
+      else if (k === "movement") movementCount++;
+      else untypedCount++;
+    }
+    if (untypedCount > 0) {
+      return [items.length === 1 ? "1 scene or movement" : `${formatNumber(items.length)} scenes & movements`];
+    }
+    const parts = [];
+    if (sceneCount > 0) parts.push(plural(sceneCount, "scene", "scenes"));
+    if (movementCount > 0) parts.push(plural(movementCount, "movement", "movements"));
+    return parts;
   }
 
-  .search__input {
-    font-size: 16px;
+  function getSceneLabel(items) {
+    if (!items.length) return "Scenes & Movements";
+    const kinds = new Set(items.map(getSceneKind));
+    if (kinds.size === 1) {
+      const only = getSceneKind(items[0]);
+      if (only === "scene") return items.length === 1 ? "Scene" : "Scenes";
+      if (only === "movement") return items.length === 1 ? "Movement" : "Movements";
+    }
+    return items.length === 1 ? "Scene or movement" : "Scenes & Movements";
   }
 
-  .search__kbd {
-    display: none;
+  function parseYearValue(year) {
+    if (year == null || year === "") return null;
+    const n = Number(year);
+    if (Number.isFinite(n)) return n;
+    const m = String(year).match(/\b(1[5-9]\d{2}|20\d{2}|21\d{2})\b/);
+    return m ? Number(m[1]) : null;
   }
 
-  .main {
-    padding-top: 20px;
-    padding-bottom: 48px;
+  function parseRatingValue(rating) {
+    const str = String(rating ?? "").trim();
+    if (!str) return null;
+    const slash = str.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+    if (slash) {
+      const num = Number(slash[1]);
+      const denom = Number(slash[2]);
+      return Number.isFinite(num) && denom > 0 ? num / denom : null;
+    }
+    const plain = Number(str);
+    if (!Number.isFinite(plain)) return null;
+    return plain > 10 ? plain / 100 : plain / 10;
   }
 
-  .dir-grid {
-    grid-template-columns: minmax(0, 1fr);
+  function compareNullableNumbers(a, b, dir) {
+    const aNull = a === null || !Number.isFinite(a);
+    const bNull = b === null || !Number.isFinite(b);
+    if (aNull && bNull) return 0;
+    if (aNull) return 1;
+    if (bNull) return -1;
+    return (a - b) * dir;
   }
 
-  .release-hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+  function compareStrings(a, b) {
+    return String(a ?? "").localeCompare(String(b ?? ""), undefined, { sensitivity: "base" });
   }
 
-  .release-hero__media-col {
-    max-width: 280px;
-    width: 100%;
+  function sortByReleaseRank(list) {
+    return [...list].sort((a, b) => {
+      const byRating = compareNullableNumbers(parseRatingValue(a.rating), parseRatingValue(b.rating), -1);
+      if (byRating !== 0) return byRating;
+      const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), -1);
+      if (byYear !== 0) return byYear;
+      return compareStrings(a.title, b.title);
+    });
   }
 
-  .release-card {
-    flex: 0 0 152px;
+  function getExplicitDescription(entry) {
+    return String(entry?.description ?? entry?.summary ?? "").trim();
   }
 
-  .shelf.is-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 12px;
+  function stringifyField(value) {
+    if (Array.isArray(value)) return value.map((v) => String(v ?? "")).join(" ");
+    return String(value ?? "");
   }
 
-  .tree-meta {
-    margin-left: 28px;
-    width: 100%;
+  function hasText(value) {
+    if (Array.isArray(value)) {
+      return value.some((v) => String(v ?? "").trim().length > 0);
+    }
+    return String(value ?? "").trim().length > 0;
   }
 
-  .row-list:not(.row-list--panel) .row-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+  function renderProse(text) {
+    const clean = String(text ?? "").trim();
+    if (!clean) return "";
+    const paragraphs = clean
+      .split(/\r?\n\s*\r?\n/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => `<p>${escapeHtml(p).replace(/\r?\n/g, "<br>")}</p>`)
+      .join("");
+    return `<div class="prose">${paragraphs}</div>`;
   }
 
-  .tab {
-    padding: 9px 12px;
+  function renderCharacteristics(value) {
+    if (Array.isArray(value)) {
+      const items = value.map((v) => String(v ?? "").trim()).filter(Boolean);
+      if (!items.length) return "";
+      return `<ul class="bullet-list">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+    }
+    return renderProse(value);
   }
-}
+
+  function renderBreadcrumb(items) {
+    const parts = [{ label: "Home", href: "#/" }, ...items];
+    return `
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        ${parts
+          .map((item, idx) => {
+            const sep = idx > 0 ? `<span aria-hidden="true">/</span>` : "";
+            if (idx === parts.length - 1 || !item.href) {
+              return `${sep}<span class="breadcrumb__current">${escapeHtml(item.label)}</span>`;
+            }
+            return `${sep}<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`;
+          })
+          .join("")}
+      </nav>
+    `;
+  }
+
+  function renderPageHead({ title, metaParts = [], description = "", actionsHtml = "" }) {
+    return `
+      <section class="page-head">
+        <h1 class="page-head__title">${escapeHtml(title)}</h1>
+        ${metaParts.length ? `<div class="page-head__meta">${joinInlineDots(metaParts)}</div>` : ""}
+        ${description ? `<p class="page-head__desc">${escapeHtml(description)}</p>` : ""}
+        ${actionsHtml ? `<div class="page-head__actions">${actionsHtml}</div>` : ""}
+      </section>
+    `;
+  }
+
+  function setPageTitle(label) {
+    document.title = label ? `${label} — ${SITE_TITLE}` : SITE_TITLE;
+  }
+
+  function joinInlineDots(parts) {
+    return parts
+      .filter(Boolean)
+      .map((part, idx) => `${idx > 0 ? `<span aria-hidden="true">·</span>` : ""}<span>${escapeHtml(part)}</span>`)
+      .join("");
+  }
+
+  function renderGenreLinksHtml(entries) {
+    return entries
+      .map((g) => `<a class="inline-link" href="#/genre/${encodeURIComponent(g.id)}">${escapeHtml(g.name)}</a>`)
+      .join(", ");
+  }
+
+  function renderSceneLinksHtml(entries) {
+    return entries
+      .map((s) => `<a class="inline-link" href="#/scene/${encodeURIComponent(s.id)}">${escapeHtml(s.name)}</a>`)
+      .join(", ");
+  }
+
+  function getArtistIds(release) {
+    return toStringArray(release.artist ?? release.artists);
+  }
+
+  function getArtistNames(release) {
+    return getArtistIds(release).map((id) => artistMap.get(id)?.name || id);
+  }
+
+  function getArtistLinksHtml(release) {
+    const ids = getArtistIds(release);
+    if (!ids.length) return "";
+    return ids
+      .map((id) => {
+        const artist = artistMap.get(id);
+        return artist
+          ? `<a class="inline-link" href="#/artist/${encodeURIComponent(artist.id)}">${escapeHtml(artist.name)}</a>`
+          : escapeHtml(id);
+      })
+      .join(", ");
+  }
+
+  function getReleaseGenreIds(release) {
+    return toStringArray(release.genres);
+  }
+
+  function getReleaseSceneIds(release) {
+    return toStringArray(release.scenes);
+  }
+
+  function getChildGenres(parentId) {
+    return genres
+      .filter((g) => (g.parent || null) === parentId)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
+  function getGenreAncestors(id) {
+    const chain = [];
+    const seen = new Set();
+    let current = genreMap.get(id);
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      chain.unshift(current);
+      current = current.parent ? genreMap.get(current.parent) : null;
+    }
+    return chain;
+  }
+
+  function getDescendantGenreIds(id) {
+    const ids = new Set();
+    const stack = [id];
+    while (stack.length) {
+      const current = stack.pop();
+      if (!current || ids.has(current)) continue;
+      ids.add(current);
+      for (const g of genres) {
+        if (g.parent === current && !ids.has(g.id)) {
+          stack.push(g.id);
+        }
+      }
+    }
+    return ids;
+  }
+
+  function getReleasesInGenre(genreId) {
+    const validIds = getDescendantGenreIds(genreId);
+    return sortByReleaseRank(
+      releases.filter((r) => getReleaseGenreIds(r).some((gid) => validIds.has(gid)))
+    );
+  }
+
+  function getReleasesInScene(sceneId) {
+    return sortByReleaseRank(
+      releases.filter((r) => getReleaseSceneIds(r).includes(sceneId))
+    );
+  }
+
+  function getArtistsInGenre(genreId) {
+    const validIds = getDescendantGenreIds(genreId);
+    const matched = new Set();
+    for (const a of artists) {
+      if (toStringArray(a.genres).some((gid) => validIds.has(gid))) {
+        matched.add(a.id);
+      }
+    }
+    for (const r of releases) {
+      if (getReleaseGenreIds(r).some((gid) => validIds.has(gid))) {
+        for (const aid of getArtistIds(r)) {
+          if (artistMap.has(aid)) matched.add(aid);
+        }
+      }
+    }
+    return Array.from(matched)
+      .map((id) => artistMap.get(id))
+      .filter(Boolean)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
+  function getArtistsInScene(sceneId) {
+    const matched = new Set();
+    for (const a of artists) {
+      if (toStringArray(a.scenes).includes(sceneId)) {
+        matched.add(a.id);
+      }
+    }
+    for (const r of releases) {
+      if (getReleaseSceneIds(r).includes(sceneId)) {
+        for (const aid of getArtistIds(r)) {
+          if (artistMap.has(aid)) matched.add(aid);
+        }
+      }
+    }
+    return Array.from(matched)
+      .map((id) => artistMap.get(id))
+      .filter(Boolean)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
+  function getReleasesByArtist(artistId) {
+    return releases
+      .filter((r) => getArtistIds(r).includes(artistId))
+      .sort((a, b) => {
+        const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), 1);
+        if (byYear !== 0) return byYear;
+        return compareStrings(a.title, b.title);
+      });
+  }
+
+  function getArtistGenres(artist) {
+    const ids = new Set(toStringArray(artist.genres));
+    for (const r of getReleasesByArtist(artist.id)) {
+      for (const gid of getReleaseGenreIds(r)) ids.add(gid);
+    }
+    return Array.from(ids)
+      .map((id) => genreMap.get(id))
+      .filter(Boolean)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
+  function getArtistScenes(artist) {
+    const ids = new Set(toStringArray(artist.scenes));
+    for (const r of getReleasesByArtist(artist.id)) {
+      for (const sid of getReleaseSceneIds(r)) ids.add(sid);
+    }
+    return Array.from(ids)
+      .map((id) => sceneMap.get(id))
+      .filter(Boolean)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
+  function getPrimaryGenreId(release) {
+    return getReleaseGenreIds(release).find((gid) => genreMap.has(gid)) || null;
+  }
+
+  function getPrimarySceneId(release) {
+    return getReleaseSceneIds(release).find((sid) => sceneMap.has(sid)) || null;
+  }
+
+  function normalizeTracks(tracks) {
+    if (!Array.isArray(tracks)) return [];
+    return tracks
+      .map((t) => {
+        if (typeof t === "string") return { title: t.trim(), length: "" };
+        if (t && typeof t === "object") {
+          return {
+            title: String(t.title ?? t.name ?? "").trim(),
+            length: String(t.length ?? t.duration ?? "").trim()
+          };
+        }
+        return { title: "", length: "" };
+      })
+      .filter((t) => t.title);
+  }
+
+  function renderReleaseCard(release, rank = null) {
+    const artistNames = getArtistNames(release).join(", ");
+    const subParts = [];
+    if (artistNames) subParts.push(artistNames);
+    if (release.year) subParts.push(String(release.year));
+
+    const fallbackText = [release.type, release.year].filter(Boolean).join(" · ") || "No cover";
+    const media = release.cover
+      ? `<img src="${escapeHtml(release.cover)}" alt="${escapeHtml(release.title)}" loading="lazy" data-fallback="${escapeHtml(fallbackText)}">`
+      : `<span class="cover-fallback">${escapeHtml(fallbackText)}</span>`;
+
+    return `
+      <a class="release-card" href="#/release/${encodeURIComponent(release.id)}">
+        <div class="release-card__media">${media}</div>
+        <div class="release-card__info">
+          ${rank !== null ? `<span class="release-card__rank">${formatNumber(rank)}.</span>` : ""}
+          <div class="release-card__text">
+            <div class="release-card__title" title="${escapeHtml(release.title)}">${escapeHtml(release.title)}</div>
+            ${subParts.length ? `<div class="release-card__sub">${escapeHtml(subParts.join(" · "))}</div>` : ""}
+          </div>
+        </div>
+      </a>
+    `;
+  }
+
+  function renderShelfSection({ id, heading, totalCount, items, showRank, viewAllHref = null, viewAllLabel = "" }) {
+    const countHtml = typeof totalCount === "number"
+      ? `<span class="section__count">(${formatNumber(totalCount)})</span>`
+      : "";
+
+    const actionHtml = viewAllHref
+      ? `<a class="btn btn--primary" href="${escapeHtml(viewAllHref)}">${escapeHtml(viewAllLabel)}</a>`
+      : `<button type="button" class="btn btn--primary" data-toggle-grid="${escapeHtml(id)}" aria-expanded="false" hidden>Show all</button>`;
+
+    return `
+      <section class="section" id="section-${escapeHtml(id)}" data-shelf-section="${escapeHtml(id)}">
+        <div class="section__head">
+          <h2 class="section__title">${escapeHtml(heading)}${countHtml}</h2>
+          <div class="section__controls">
+            <button type="button" class="btn btn--icon" data-shelf-prev="${escapeHtml(id)}" aria-label="Scroll left" hidden disabled>‹</button>
+            <button type="button" class="btn btn--icon" data-shelf-next="${escapeHtml(id)}" aria-label="Scroll right" hidden disabled>›</button>
+            ${actionHtml}
+          </div>
+        </div>
+        <div class="shelf" id="${escapeHtml(id)}">
+          ${items.map((r, i) => renderReleaseCard(r, showRank ? i + 1 : null)).join("")}
+        </div>
+      </section>
+    `;
+  }
+
+  function updateShelfControls(section) {
+    const shelf = section.querySelector(".shelf");
+    const prev = section.querySelector("[data-shelf-prev]");
+    const next = section.querySelector("[data-shelf-next]");
+    const toggle = section.querySelector("[data-toggle-grid]");
+    if (!shelf) return;
+
+    const isGrid = shelf.classList.contains("is-grid");
+    const maxScroll = shelf.scrollWidth - shelf.clientWidth;
+    const canScroll = !isGrid && maxScroll > 2;
+
+    if (prev && next) {
+      prev.hidden = !canScroll;
+      next.hidden = !canScroll;
+      prev.disabled = !canScroll || shelf.scrollLeft <= 2;
+      next.disabled = !canScroll || shelf.scrollLeft >= maxScroll - 2;
+    }
+
+    if (toggle) {
+      toggle.hidden = !isGrid && !canScroll;
+    }
+  }
+
+  function initShelves() {
+    mainEl.querySelectorAll("[data-shelf-section]").forEach((section) => {
+      const shelf = section.querySelector(".shelf");
+      const prev = section.querySelector("[data-shelf-prev]");
+      const next = section.querySelector("[data-shelf-next]");
+      if (!shelf) return;
+
+      const step = () => Math.max(200, shelf.clientWidth * 0.8);
+
+      prev?.addEventListener("click", () => {
+        shelf.scrollBy({ left: -step(), behavior: "smooth" });
+      });
+      next?.addEventListener("click", () => {
+        shelf.scrollBy({ left: step(), behavior: "smooth" });
+      });
+      shelf.addEventListener("scroll", () => updateShelfControls(section), { passive: true });
+      requestAnimationFrame(() => updateShelfControls(section));
+    });
+  }
+
+  function renderSubgenreTree(parentId, visited) {
+    const children = getChildGenres(parentId).filter((g) => !visited.has(g.id));
+    if (!children.length) return "";
+
+    return `<div class="tree-list">${children
+      .map((sg) => {
+        const nextVisited = new Set(visited);
+        nextVisited.add(sg.id);
+        const grandChildren = getChildGenres(sg.id).filter((c) => !nextVisited.has(c.id));
+        const hasKids = grandChildren.length > 0;
+        const relCount = getReleasesInGenre(sg.id).length;
+
+        const metaParts = [];
+        if (hasKids) metaParts.push(plural(grandChildren.length, "subgenre", "subgenres"));
+        if (relCount > 0) metaParts.push(plural(relCount, "release", "releases"));
+
+        const toggleHtml = hasKids
+          ? `<button type="button" class="tree-toggle" data-tree-toggle aria-expanded="false" aria-label="Show subgenres of ${escapeHtml(sg.name)}">${CHEVRON_SVG}</button>`
+          : `<span class="tree-spacer" aria-hidden="true">·</span>`;
+
+        const kidsHtml = hasKids
+          ? `<div class="tree-children" hidden>${renderSubgenreTree(sg.id, nextVisited)}</div>`
+          : "";
+
+        return `
+          <div class="tree-node">
+            <div class="tree-row">
+              ${toggleHtml}
+              <a class="tree-link" href="#/genre/${encodeURIComponent(sg.id)}">${escapeHtml(sg.name)}</a>
+              ${metaParts.length ? `<span class="tree-meta">${escapeHtml(metaParts.join(" · "))}</span>` : ""}
+            </div>
+            ${kidsHtml}
+          </div>
+        `;
+      })
+      .join("")}</div>`;
+  }
+
+  function renderGenreCard(g) {
+    const childGenres = getChildGenres(g.id);
+    const genreReleases = getReleasesInGenre(g.id);
+    const akaList = toStringArray(g.aka);
+    const desc = getExplicitDescription(g);
+    const covers = genreReleases.filter((r) => r.cover).slice(0, 4);
+
+    const stats = [];
+    if (genreReleases.length > 0) stats.push(plural(genreReleases.length, "release", "releases"));
+    if (childGenres.length > 0) stats.push(plural(childGenres.length, "subgenre", "subgenres"));
+
+    const subListHtml = childGenres.length
+      ? `<div class="dir-card__subs">${childGenres
+          .slice(0, 8)
+          .map((sg) => `<a class="dir-card__sublink" href="#/genre/${encodeURIComponent(sg.id)}">${escapeHtml(sg.name)}</a>`)
+          .join("")}${childGenres.length > 8 ? `<a class="dir-card__sublink dir-card__sublink--more" href="#/genre/${encodeURIComponent(g.id)}">+${formatNumber(childGenres.length - 8)} more</a>` : ""}</div>`
+      : "";
+
+    return `
+      <article class="dir-card">
+        <div class="dir-card__head">
+          <h3 class="dir-card__name"><a href="#/genre/${encodeURIComponent(g.id)}">${escapeHtml(g.name)}</a></h3>
+          ${stats.length ? `<span class="dir-card__stat">${escapeHtml(stats.join(" · "))}</span>` : ""}
+        </div>
+        ${akaList.length ? `<div class="dir-card__aka">AKA: ${escapeHtml(akaList.join(", "))}</div>` : ""}
+        ${desc ? `<p class="dir-card__desc">${escapeHtml(desc)}</p>` : ""}
+        ${subListHtml}
+        ${
+          covers.length
+            ? `<div class="dir-card__covers">${covers
+                .map((r) => `<a href="#/release/${encodeURIComponent(r.id)}" title="${escapeHtml(r.title)}"><img src="${escapeHtml(r.cover)}" alt="${escapeHtml(r.title)}" loading="lazy"></a>`)
+                .join("")}</div>`
+            : ""
+        }
+      </article>
+    `;
+  }
+
+  function renderSceneCard(s) {
+    const kindLabel = formatSceneKind(s);
+    const period = getScenePeriod(s);
+    const sceneReleases = getReleasesInScene(s.id);
+    const akaList = toStringArray(s.aka);
+    const desc = getExplicitDescription(s);
+    const covers = sceneReleases.filter((r) => r.cover).slice(0, 4);
+
+    const meta = [
+      kindLabel,
+      period,
+      s.origin ? String(s.origin).trim() : "",
+      sceneReleases.length > 0 ? plural(sceneReleases.length, "release", "releases") : ""
+    ].filter(Boolean);
+
+    return `
+      <article class="dir-card">
+        <div class="dir-card__head">
+          <h3 class="dir-card__name"><a href="#/scene/${encodeURIComponent(s.id)}">${escapeHtml(s.name)}</a></h3>
+        </div>
+        ${meta.length ? `<div class="dir-card__meta">${escapeHtml(meta.join(" · "))}</div>` : ""}
+        ${akaList.length ? `<div class="dir-card__aka">AKA: ${escapeHtml(akaList.join(", "))}</div>` : ""}
+        ${desc ? `<p class="dir-card__desc">${escapeHtml(desc)}</p>` : ""}
+        ${
+          covers.length
+            ? `<div class="dir-card__covers">${covers
+                .map((r) => `<a href="#/release/${encodeURIComponent(r.id)}" title="${escapeHtml(r.title)}"><img src="${escapeHtml(r.cover)}" alt="${escapeHtml(r.title)}" loading="lazy"></a>`)
+                .join("")}</div>`
+            : ""
+        }
+      </article>
+    `;
+  }
+
+  function renderArtistRows(list) {
+    return `
+      <div class="row-list">
+        ${list
+          .map((a) => {
+            const count = getReleasesByArtist(a.id).length;
+            const rowMeta = [a.origin, count > 0 ? plural(count, "release", "releases") : ""].filter(Boolean).join(" · ");
+            return `
+              <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
+                <span class="row-item__main">${escapeHtml(a.name)}</span>
+                ${rowMeta ? `<span class="row-item__meta">${escapeHtml(rowMeta)}</span>` : ""}
+              </a>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderHome() {
+    setPageTitle("");
+    const topGenres = getChildGenres(null);
+    const sortedScenes = [...scenes].sort((a, b) => compareStrings(a.name, b.name));
+    const siteNote = String(DATA.site?.note || "").trim();
+    const recentReleases = [...releases]
+      .sort((a, b) => {
+        const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), -1);
+        if (byYear !== 0) return byYear;
+        return compareStrings(a.title, b.title);
+      })
+      .slice(0, 12);
+
+    const metaParts = [];
+    if (genres.length > 0) metaParts.push(plural(genres.length, "genre", "genres"));
+    if (scenes.length > 0) metaParts.push(...getSceneCountParts(scenes));
+    if (releases.length > 0) metaParts.push(plural(releases.length, "release", "releases"));
+    if (artists.length > 0) metaParts.push(plural(artists.length, "artist", "artists"));
+
+    const emptyNotice = !topGenres.length && !sortedScenes.length && !recentReleases.length
+      ? `<p class="status-text">No entries yet.</p>`
+      : "";
+
+    mainEl.innerHTML = `
+      ${renderPageHead({ title: SITE_TITLE, metaParts, description: siteNote })}
+
+      ${
+        topGenres.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Genres<span class="section__count">(${formatNumber(topGenres.length)})</span></h2>
+                <a class="btn" href="#/index/genres">All genres</a>
+              </div>
+              <div class="dir-grid">${topGenres.map((g) => renderGenreCard(g)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
+
+      ${
+        sortedScenes.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">(${formatNumber(sortedScenes.length)})</span></h2>
+                <a class="btn" href="#/index/scenes">All scenes</a>
+              </div>
+              <div class="dir-grid">${sortedScenes.map((s) => renderSceneCard(s)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
+
+      ${emptyNotice}
+
+      ${
+        recentReleases.length
+          ? renderShelfSection({
+              id: "home-releases",
+              heading: "Releases",
+              totalCount: releases.length,
+              items: recentReleases,
+              showRank: false,
+              viewAllHref: "#/index/releases",
+              viewAllLabel: "Full index"
+            })
+          : ""
+      }
+    `;
+
+    initShelves();
+  }
+
+  function renderGenre(id) {
+    const genre = genreMap.get(id);
+    if (!genre) {
+      renderNotFound(`Genre "${id}" was not found.`);
+      return;
+    }
+
+    const ancestors = getGenreAncestors(id);
+    setPageTitle(genre.name);
+
+    const subgenres = getChildGenres(id);
+    const totalSubgenres = Math.max(0, getDescendantGenreIds(id).size - 1);
+    const genreReleases = getReleasesInGenre(id);
+    const genreArtists = getArtistsInGenre(id);
+    const parentGenre = genre.parent ? genreMap.get(genre.parent) : null;
+    const akaList = toStringArray(genre.aka);
+    const description = getExplicitDescription(genre);
+    const hasHistory = hasText(genre.history);
+    const hasCharacteristics = hasText(genre.characteristics);
+
+    const metaParts = [];
+    if (akaList.length) metaParts.push(`AKA: ${akaList.join(", ")}`);
+    if (genreReleases.length > 0) metaParts.push(plural(genreReleases.length, "release", "releases"));
+    if (subgenres.length > 0) metaParts.push(plural(subgenres.length, "subgenre", "subgenres"));
+    if (genre.origin) metaParts.push(String(genre.origin).trim());
+
+    const mainSections = [];
+    const tocItems = [];
+
+    if (genreReleases.length > 0) {
+      tocItems.push({ id: "section-genre-shelf", label: "Releases", count: genreReleases.length });
+    }
+
+    if (hasHistory) {
+      mainSections.push(`
+        <section class="section" id="section-history">
+          <div class="section__head"><h2 class="section__title">History</h2></div>
+          ${renderProse(genre.history)}
+        </section>
+      `);
+      tocItems.push({ id: "section-history", label: "History" });
+    }
+
+    if (hasCharacteristics) {
+      mainSections.push(`
+        <section class="section" id="section-characteristics">
+          <div class="section__head"><h2 class="section__title">Characteristics</h2></div>
+          ${renderCharacteristics(genre.characteristics)}
+        </section>
+      `);
+      tocItems.push({ id: "section-characteristics", label: "Characteristics" });
+    }
+
+    if (subgenres.length > 0) {
+      mainSections.push(`
+        <section class="section" id="section-subgenres">
+          <div class="section__head">
+            <h2 class="section__title">Subgenres<span class="section__count">(${formatNumber(subgenres.length)})</span></h2>
+          </div>
+          ${renderSubgenreTree(id, new Set([id]))}
+        </section>
+      `);
+      tocItems.push({ id: "section-subgenres", label: "Subgenres", count: subgenres.length });
+    }
+
+    if (genreArtists.length > 0) {
+      mainSections.push(`
+        <section class="section" id="section-artists">
+          <div class="section__head">
+            <h2 class="section__title">Artists<span class="section__count">(${formatNumber(genreArtists.length)})</span></h2>
+          </div>
+          ${renderArtistRows(genreArtists)}
+        </section>
+      `);
+      tocItems.push({ id: "section-artists", label: "Artists", count: genreArtists.length });
+    }
+
+    const detailRows = [];
+    if (parentGenre) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Parent</span>
+          <span class="meta-val"><a class="inline-link" href="#/genre/${encodeURIComponent(parentGenre.id)}">${escapeHtml(parentGenre.name)}</a></span>
+        </div>
+      `);
+    }
+    if (genre.origin) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Origin</span>
+          <span class="meta-val">${escapeHtml(genre.origin)}</span>
+        </div>
+      `);
+    }
+    if (akaList.length) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">AKA</span>
+          <span class="meta-val">${escapeHtml(akaList.join(", "))}</span>
+        </div>
+      `);
+    }
+    if (subgenres.length > 0) {
+      const subText = totalSubgenres > subgenres.length
+        ? `${formatNumber(subgenres.length)} (${formatNumber(totalSubgenres)} total)`
+        : formatNumber(subgenres.length);
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${subgenres.length === 1 && totalSubgenres === 1 ? "Subgenre" : "Subgenres"}</span>
+          <span class="meta-val">${escapeHtml(subText)}</span>
+        </div>
+      `);
+    }
+    if (genreReleases.length > 0) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${genreReleases.length === 1 ? "Release" : "Releases"}</span>
+          <span class="meta-val">${formatNumber(genreReleases.length)}</span>
+        </div>
+      `);
+    }
+    if (genreArtists.length > 0) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${genreArtists.length === 1 ? "Artist" : "Artists"}</span>
+          <span class="meta-val">${formatNumber(genreArtists.length)}</span>
+        </div>
+      `);
+    }
+
+    const railBlocks = [];
+    if (detailRows.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">Details</div>
+          <div class="meta-list">${detailRows.join("")}</div>
+        </div>
+      `);
+    }
+    if (tocItems.length >= 2) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">Contents</div>
+          <div class="toc-list">
+            ${tocItems
+              .map(
+                (item) => `
+                  <button type="button" class="toc-btn" data-scroll-to="${escapeHtml(item.id)}">
+                    <span>${escapeHtml(item.label)}</span>
+                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatNumber(item.count)}</span>` : ""}
+                  </button>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+
+    const hasMain = mainSections.length > 0;
+    const hasRail = railBlocks.length > 0;
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb(
+        ancestors.map((g) => ({
+          label: g.name,
+          href: `#/genre/${encodeURIComponent(g.id)}`
+        }))
+      )}
+
+      ${renderPageHead({
+        title: genre.name,
+        metaParts,
+        description,
+        actionsHtml: description && hasHistory
+          ? `<button type="button" class="text-link" data-scroll-to="section-history">Read history</button>`
+          : ""
+      })}
+
+      ${
+        genreReleases.length > 0
+          ? renderShelfSection({
+              id: "genre-shelf",
+              heading: "Top-ranked releases",
+              totalCount: genreReleases.length,
+              items: genreReleases,
+              showRank: true
+            })
+          : ""
+      }
+
+      ${
+        hasMain || hasRail
+          ? `
+            <div class="editorial-grid${!hasRail ? " editorial-grid--single" : ""}">
+              <div class="editorial-main">
+                ${hasMain ? mainSections.join("") : `<p class="status-text">No entries yet.</p>`}
+              </div>
+              ${hasRail ? `<aside class="editorial-rail" aria-label="Details">${railBlocks.join("")}</aside>` : ""}
+            </div>
+          `
+          : (genreReleases.length === 0 ? `<p class="status-text">No entries yet.</p>` : "")
+      }
+    `;
+
+    initShelves();
+  }
+
+  function renderScene(id) {
+    const scene = sceneMap.get(id);
+    if (!scene) {
+      renderNotFound(`Scene or movement "${id}" was not found.`);
+      return;
+    }
+
+    setPageTitle(scene.name);
+    const kindLabel = formatSceneKind(scene);
+    const period = getScenePeriod(scene);
+    const sceneReleases = getReleasesInScene(id);
+    const sceneArtists = getArtistsInScene(id);
+    const akaList = toStringArray(scene.aka);
+    const description = getExplicitDescription(scene);
+    const hasHistory = hasText(scene.history);
+    const hasCharacteristics = hasText(scene.characteristics);
+
+    const metaParts = [];
+    if (kindLabel) metaParts.push(kindLabel);
+    if (akaList.length) metaParts.push(`AKA: ${akaList.join(", ")}`);
+    if (period) metaParts.push(period);
+    if (scene.origin) metaParts.push(String(scene.origin).trim());
+    if (sceneReleases.length > 0) metaParts.push(plural(sceneReleases.length, "release", "releases"));
+
+    const mainSections = [];
+    const tocItems = [];
+
+    if (sceneReleases.length > 0) {
+      tocItems.push({ id: "section-scene-shelf", label: "Releases", count: sceneReleases.length });
+    }
+
+    if (hasHistory) {
+      mainSections.push(`
+        <section class="section" id="section-history">
+          <div class="section__head"><h2 class="section__title">History</h2></div>
+          ${renderProse(scene.history)}
+        </section>
+      `);
+      tocItems.push({ id: "section-history", label: "History" });
+    }
+
+    if (hasCharacteristics) {
+      mainSections.push(`
+        <section class="section" id="section-characteristics">
+          <div class="section__head"><h2 class="section__title">Characteristics</h2></div>
+          ${renderCharacteristics(scene.characteristics)}
+        </section>
+      `);
+      tocItems.push({ id: "section-characteristics", label: "Characteristics" });
+    }
+
+    if (sceneArtists.length > 0) {
+      mainSections.push(`
+        <section class="section" id="section-artists">
+          <div class="section__head">
+            <h2 class="section__title">Artists<span class="section__count">(${formatNumber(sceneArtists.length)})</span></h2>
+          </div>
+          ${renderArtistRows(sceneArtists)}
+        </section>
+      `);
+      tocItems.push({ id: "section-artists", label: "Artists", count: sceneArtists.length });
+    }
+
+    const detailRows = [];
+    if (kindLabel) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Type</span>
+          <span class="meta-val">${escapeHtml(kindLabel)}</span>
+        </div>
+      `);
+    }
+    if (period) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Period</span>
+          <span class="meta-val">${escapeHtml(period)}</span>
+        </div>
+      `);
+    }
+    if (scene.origin) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Origin</span>
+          <span class="meta-val">${escapeHtml(scene.origin)}</span>
+        </div>
+      `);
+    }
+    if (akaList.length) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">AKA</span>
+          <span class="meta-val">${escapeHtml(akaList.join(", "))}</span>
+        </div>
+      `);
+    }
+    if (sceneReleases.length > 0) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${sceneReleases.length === 1 ? "Release" : "Releases"}</span>
+          <span class="meta-val">${formatNumber(sceneReleases.length)}</span>
+        </div>
+      `);
+    }
+    if (sceneArtists.length > 0) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${sceneArtists.length === 1 ? "Artist" : "Artists"}</span>
+          <span class="meta-val">${formatNumber(sceneArtists.length)}</span>
+        </div>
+      `);
+    }
+
+    const railBlocks = [];
+    if (detailRows.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">Details</div>
+          <div class="meta-list">${detailRows.join("")}</div>
+        </div>
+      `);
+    }
+    if (tocItems.length >= 2) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">Contents</div>
+          <div class="toc-list">
+            ${tocItems
+              .map(
+                (item) => `
+                  <button type="button" class="toc-btn" data-scroll-to="${escapeHtml(item.id)}">
+                    <span>${escapeHtml(item.label)}</span>
+                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatNumber(item.count)}</span>` : ""}
+                  </button>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+
+    const hasMain = mainSections.length > 0;
+    const hasRail = railBlocks.length > 0;
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([
+        { label: "Scenes & Movements", href: "#/index/scenes" },
+        { label: scene.name }
+      ])}
+
+      ${renderPageHead({
+        title: scene.name,
+        metaParts,
+        description,
+        actionsHtml: description && hasHistory
+          ? `<button type="button" class="text-link" data-scroll-to="section-history">Read history</button>`
+          : ""
+      })}
+
+      ${
+        sceneReleases.length > 0
+          ? renderShelfSection({
+              id: "scene-shelf",
+              heading: "Top-ranked releases",
+              totalCount: sceneReleases.length,
+              items: sceneReleases,
+              showRank: true
+            })
+          : ""
+      }
+
+      ${
+        hasMain || hasRail
+          ? `
+            <div class="editorial-grid${!hasRail ? " editorial-grid--single" : ""}">
+              <div class="editorial-main">
+                ${hasMain ? mainSections.join("") : `<p class="status-text">No entries yet.</p>`}
+              </div>
+              ${hasRail ? `<aside class="editorial-rail" aria-label="Details">${railBlocks.join("")}</aside>` : ""}
+            </div>
+          `
+          : (sceneReleases.length === 0 ? `<p class="status-text">No entries yet.</p>` : "")
+      }
+    `;
+
+    initShelves();
+  }
+
+  function renderRelease(id) {
+    const release = releaseMap.get(id);
+    if (!release) {
+      renderNotFound(`Release "${id}" was not found.`);
+      return;
+    }
+
+    const artistLinks = getArtistLinksHtml(release);
+    const artistNames = getArtistNames(release).join(", ");
+    const primaryGenreId = getPrimaryGenreId(release);
+    const primarySceneId = getPrimarySceneId(release);
+    setPageTitle(release.title);
+
+    const linkedGenres = getReleaseGenreIds(release)
+      .map((gid) => genreMap.get(gid))
+      .filter(Boolean);
+    const linkedScenes = getReleaseSceneIds(release)
+      .map((sid) => sceneMap.get(sid))
+      .filter(Boolean);
+
+    const breadcrumbItems = [];
+    if (primaryGenreId) {
+      for (const g of getGenreAncestors(primaryGenreId)) {
+        breadcrumbItems.push({ label: g.name, href: `#/genre/${encodeURIComponent(g.id)}` });
+      }
+    } else if (primarySceneId) {
+      const scene = sceneMap.get(primarySceneId);
+      breadcrumbItems.push({ label: "Scenes & Movements", href: "#/index/scenes" });
+      breadcrumbItems.push({ label: scene.name, href: `#/scene/${encodeURIComponent(scene.id)}` });
+    }
+    breadcrumbItems.push({ label: release.title });
+
+    const fallbackText = [release.type, release.year].filter(Boolean).join(" · ") || "No cover";
+    const coverHtml = release.cover
+      ? `
+        <button type="button" class="release-hero__cover-btn" id="open-cover-btn" aria-label="View full cover">
+          <img src="${escapeHtml(release.cover)}" alt="${escapeHtml(release.title)}" data-fallback="${escapeHtml(fallbackText)}">
+        </button>
+      `
+      : `<div class="release-hero__placeholder">${escapeHtml(fallbackText)}</div>`;
+
+    const factRows = [];
+    if (release.year) {
+      factRows.push(`<dt>Year</dt><dd>${escapeHtml(release.year)}</dd>`);
+    }
+    if (release.type) {
+      factRows.push(`<dt>Type</dt><dd>${escapeHtml(release.type)}</dd>`);
+    }
+    if (release.rating != null && String(release.rating).trim() !== "") {
+      factRows.push(`<dt>Rating</dt><dd><span class="rating-badge">${escapeHtml(release.rating)}</span></dd>`);
+    }
+    if (linkedGenres.length > 0) {
+      factRows.push(`<dt>${linkedGenres.length === 1 ? "Genre" : "Genres"}</dt><dd>${renderGenreLinksHtml(linkedGenres)}</dd>`);
+    }
+    if (linkedScenes.length > 0) {
+      factRows.push(`<dt>${escapeHtml(getSceneLabel(linkedScenes))}</dt><dd>${renderSceneLinksHtml(linkedScenes)}</dd>`);
+    }
+
+    const tracks = normalizeTracks(release.tracks);
+    const hasHistory = hasText(release.history);
+    const hasReview = hasText(release.review);
+
+    const mainSections = [];
+    if (hasHistory) {
+      mainSections.push(`
+        <section class="section">
+          <div class="section__head"><h2 class="section__title">History</h2></div>
+          ${renderProse(release.history)}
+        </section>
+      `);
+    }
+    if (hasReview) {
+      mainSections.push(`
+        <section class="section">
+          <div class="section__head"><h2 class="section__title">Review</h2></div>
+          ${renderProse(release.review)}
+        </section>
+      `);
+    }
+
+    const hasTracks = tracks.length > 0;
+    const tracklistHtml = hasTracks
+      ? `
+        <aside class="editorial-rail" aria-label="Tracklist">
+          <div class="panel">
+            <div class="panel__title">Tracklist (${plural(tracks.length, "track", "tracks")})</div>
+            <div class="row-list row-list--panel">
+              ${tracks
+                .map(
+                  (t, i) => `
+                    <div class="row-item">
+                      <span class="row-item__main"><span class="track-num">${i + 1}.</span>${escapeHtml(t.title)}</span>
+                      ${t.length ? `<span class="row-item__meta">${escapeHtml(t.length)}</span>` : ""}
+                    </div>
+                  `
+                )
+                .join("")}
+            </div>
+          </div>
+        </aside>
+      `
+      : "";
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb(breadcrumbItems)}
+
+      <section class="release-hero">
+        <div class="release-hero__media-col">${coverHtml}</div>
+        <div class="release-hero__meta-col">
+          <h1 class="page-head__title">${escapeHtml(release.title)}</h1>
+          ${artistLinks ? `<div class="release-hero__artist">${artistLinks}</div>` : ""}
+          ${factRows.length ? `<dl class="release-facts">${factRows.join("")}</dl>` : ""}
+        </div>
+      </section>
+
+      ${
+        mainSections.length || hasTracks
+          ? `
+            <div class="editorial-grid${!hasTracks ? " editorial-grid--single" : ""}">
+              <div class="editorial-main">
+                ${mainSections.length ? mainSections.join("") : `<p class="status-text">No notes yet.</p>`}
+              </div>
+              ${tracklistHtml}
+            </div>
+          `
+          : ""
+      }
+    `;
+
+    const openCoverBtn = document.getElementById("open-cover-btn");
+    if (openCoverBtn) {
+      openCoverBtn.addEventListener("click", () => {
+        openLightbox(
+          release.cover,
+          release.title,
+          [artistNames, release.year, release.type].filter(Boolean).join(" · ")
+        );
+      });
+    }
+  }
+
+  function renderArtist(id) {
+    const artist = artistMap.get(id);
+    if (!artist) {
+      renderNotFound(`Artist "${id}" was not found.`);
+      return;
+    }
+
+    setPageTitle(artist.name);
+    const artistReleases = getReleasesByArtist(artist.id);
+    const artistGenres = getArtistGenres(artist);
+    const artistScenes = getArtistScenes(artist);
+    const hasBio = hasText(artist.bio);
+
+    const metaParts = [];
+    if (artist.origin) metaParts.push(String(artist.origin).trim());
+    if (artist.active) metaParts.push(String(artist.active).trim());
+    if (artistReleases.length > 0) metaParts.push(plural(artistReleases.length, "release", "releases"));
+
+    const railBlocks = [];
+    if (artistGenres.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">${artistGenres.length === 1 ? "Genre" : "Genres"}</div>
+          <div class="row-list row-list--panel">
+            ${artistGenres
+              .map((g) => `<a class="row-item" href="#/genre/${encodeURIComponent(g.id)}"><span class="row-item__main">${escapeHtml(g.name)}</span></a>`)
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+    if (artistScenes.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">${escapeHtml(getSceneLabel(artistScenes))}</div>
+          <div class="row-list row-list--panel">
+            ${artistScenes
+              .map((s) => `<a class="row-item" href="#/scene/${encodeURIComponent(s.id)}"><span class="row-item__main">${escapeHtml(s.name)}</span></a>`)
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+
+    const hasRail = railBlocks.length > 0;
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([
+        { label: "Artists", href: "#/index/artists" },
+        { label: artist.name }
+      ])}
+
+      ${renderPageHead({ title: artist.name, metaParts })}
+
+      ${
+        artistReleases.length > 0
+          ? renderShelfSection({
+              id: "artist-shelf",
+              heading: "Releases",
+              totalCount: artistReleases.length,
+              items: artistReleases,
+              showRank: false
+            })
+          : ""
+      }
+
+      ${
+        hasBio || hasRail
+          ? `
+            <div class="editorial-grid${!hasRail ? " editorial-grid--single" : ""}">
+              <div class="editorial-main">
+                ${
+                  hasBio
+                    ? `
+                      <section class="section">
+                        <div class="section__head"><h2 class="section__title">Biography</h2></div>
+                        ${renderProse(artist.bio)}
+                      </section>
+                    `
+                    : ""
+                }
+              </div>
+              ${hasRail ? `<aside class="editorial-rail" aria-label="Genres and scenes">${railBlocks.join("")}</aside>` : ""}
+            </div>
+          `
+          : (artistReleases.length === 0 ? `<p class="status-text">No entries yet.</p>` : "")
+      }
+    `;
+
+    initShelves();
+  }
+
+  function renderIndex(tabParam) {
+    const validTabs = [
+      { id: "all", label: "All", count: genres.length + scenes.length + releases.length + artists.length },
+      { id: "genres", label: "Genres", count: genres.length },
+      { id: "scenes", label: "Scenes & Movements", count: scenes.length },
+      { id: "releases", label: "Releases", count: releases.length },
+      { id: "artists", label: "Artists", count: artists.length }
+    ];
+    const tab = validTabs.some((t) => t.id === tabParam) ? tabParam : "all";
+    const activeTabObj = validTabs.find((t) => t.id === tab);
+    setPageTitle(tab === "all" ? "Index" : `Index — ${activeTabObj.label}`);
+
+    const tabsHtml = validTabs
+      .map(
+        (t) =>
+          `<a class="tab${t.id === tab ? " is-active" : ""}" href="#/index${t.id === "all" ? "" : `/${t.id}`}">${escapeHtml(t.label)}<span class="tab__count">(${formatNumber(t.count)})</span></a>`
+      )
+      .join("");
+
+    const sortedGenres = [...genres].sort((a, b) => compareStrings(a.name, b.name));
+    const sortedScenes = [...scenes].sort((a, b) => compareStrings(a.name, b.name));
+    const sortedArtists = [...artists].sort((a, b) => compareStrings(a.name, b.name));
+
+    const dir = sortState.dir === "asc" ? 1 : -1;
+    const sortedReleases = [...releases].sort((a, b) => {
+      switch (sortState.key) {
+        case "title":
+          return compareStrings(a.title, b.title) * dir;
+        case "artist": {
+          const an = getArtistNames(a).join(", ");
+          const bn = getArtistNames(b).join(", ");
+          if (!an && !bn) return 0;
+          if (!an) return 1;
+          if (!bn) return -1;
+          return compareStrings(an, bn) * dir;
+        }
+        case "type": {
+          const at = String(a.type || "").trim();
+          const bt = String(b.type || "").trim();
+          if (!at && !bt) return 0;
+          if (!at) return 1;
+          if (!bt) return -1;
+          return compareStrings(at, bt) * dir;
+        }
+        case "rating": {
+          const byRating = compareNullableNumbers(parseRatingValue(a.rating), parseRatingValue(b.rating), dir);
+          return byRating !== 0 ? byRating : compareStrings(a.title, b.title);
+        }
+        case "year":
+        default: {
+          const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), dir);
+          return byYear !== 0 ? byYear : compareStrings(a.title, b.title);
+        }
+      }
+    });
+
+    const anyReleaseHasScene = sortedReleases.some((r) =>
+      getReleaseSceneIds(r).some((sid) => sceneMap.has(sid))
+    );
+
+    function sortIndicator(key) {
+      if (sortState.key !== key) return "";
+      return `<span aria-hidden="true">${sortState.dir === "asc" ? "▲" : "▼"}</span>`;
+    }
+
+    function ariaSort(key) {
+      if (sortState.key !== key) return "none";
+      return sortState.dir === "asc" ? "ascending" : "descending";
+    }
+
+    const genresSection = sortedGenres.length
+      ? `
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Genres<span class="section__count">(${formatNumber(sortedGenres.length)})</span></h2>
+          </div>
+          <div class="row-list">
+            ${sortedGenres
+              .map((g) => {
+                const parentName = g.parent ? genreMap.get(g.parent)?.name : "";
+                const subCount = getChildGenres(g.id).length;
+                const relCount = getReleasesInGenre(g.id).length;
+                const metaParts = [];
+                metaParts.push(parentName ? `Subgenre of ${parentName}` : "Top-level");
+                if (subCount > 0) metaParts.push(plural(subCount, "subgenre", "subgenres"));
+                if (relCount > 0) metaParts.push(plural(relCount, "release", "releases"));
+                return `
+                  <a class="row-item" href="#/genre/${encodeURIComponent(g.id)}">
+                    <span class="row-item__main">${escapeHtml(g.name)}</span>
+                    <span class="row-item__meta">${escapeHtml(metaParts.join(" · "))}</span>
+                  </a>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+      `
+      : "";
+
+    const scenesSection = sortedScenes.length
+      ? `
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Scenes &amp; Movements<span class="section__count">(${formatNumber(sortedScenes.length)})</span></h2>
+          </div>
+          <div class="row-list">
+            ${sortedScenes
+              .map((s) => {
+                const kindLabel = formatSceneKind(s);
+                const period = getScenePeriod(s);
+                const relCount = getReleasesInScene(s.id).length;
+                const metaParts = [];
+                if (kindLabel) metaParts.push(kindLabel);
+                if (period) metaParts.push(period);
+                if (s.origin) metaParts.push(String(s.origin).trim());
+                if (relCount > 0) metaParts.push(plural(relCount, "release", "releases"));
+                return `
+                  <a class="row-item" href="#/scene/${encodeURIComponent(s.id)}">
+                    <span class="row-item__main">${escapeHtml(s.name)}</span>
+                    ${metaParts.length ? `<span class="row-item__meta">${escapeHtml(metaParts.join(" · "))}</span>` : ""}
+                  </a>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+      `
+      : "";
+
+    const releasesSection = sortedReleases.length
+      ? `
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Releases<span class="section__count">(${formatNumber(sortedReleases.length)})</span></h2>
+          </div>
+          <div class="index-table-wrap">
+            <table class="index-table">
+              <thead>
+                <tr>
+                  <th aria-sort="${ariaSort("title")}"><button type="button" class="sort-btn" data-sort="title">Title ${sortIndicator("title")}</button></th>
+                  <th aria-sort="${ariaSort("artist")}"><button type="button" class="sort-btn" data-sort="artist">Artist ${sortIndicator("artist")}</button></th>
+                  <th aria-sort="${ariaSort("year")}"><button type="button" class="sort-btn" data-sort="year">Year ${sortIndicator("year")}</button></th>
+                  <th aria-sort="${ariaSort("type")}"><button type="button" class="sort-btn" data-sort="type">Type ${sortIndicator("type")}</button></th>
+                  <th>Genres</th>
+                  ${anyReleaseHasScene ? `<th>Scenes &amp; Movements</th>` : ""}
+                  <th aria-sort="${ariaSort("rating")}"><button type="button" class="sort-btn" data-sort="rating">Rating ${sortIndicator("rating")}</button></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${sortedReleases
+                  .map((r) => {
+                    const gList = getReleaseGenreIds(r).map((gid) => genreMap.get(gid)).filter(Boolean);
+                    const sList = getReleaseSceneIds(r).map((sid) => sceneMap.get(sid)).filter(Boolean);
+                    return `
+                      <tr>
+                        <td><a class="inline-link" href="#/release/${encodeURIComponent(r.id)}">${escapeHtml(r.title)}</a></td>
+                        <td>${getArtistLinksHtml(r) || "—"}</td>
+                        <td>${escapeHtml(r.year || "—")}</td>
+                        <td>${escapeHtml(r.type || "—")}</td>
+                        <td>${gList.length ? renderGenreLinksHtml(gList) : "—"}</td>
+                        ${anyReleaseHasScene ? `<td>${sList.length ? renderSceneLinksHtml(sList) : "—"}</td>` : ""}
+                        <td>${escapeHtml(r.rating != null && String(r.rating).trim() !== "" ? r.rating : "—")}</td>
+                      </tr>
+                    `;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `
+      : "";
+
+    const artistsSection = sortedArtists.length
+      ? `
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Artists<span class="section__count">(${formatNumber(sortedArtists.length)})</span></h2>
+          </div>
+          ${renderArtistRows(sortedArtists)}
+        </section>
+      `
+      : "";
+
+    let body = "";
+    if (tab === "all") body = `${releasesSection}${artistsSection}${genresSection}${scenesSection}` || `<p class="status-text">No entries yet.</p>`;
+    if (tab === "genres") body = genresSection || `<p class="status-text">No genres yet.</p>`;
+    if (tab === "scenes") body = scenesSection || `<p class="status-text">No scenes or movements yet.</p>`;
+    if (tab === "releases") body = releasesSection || `<p class="status-text">No releases yet.</p>`;
+    if (tab === "artists") body = artistsSection || `<p class="status-text">No artists yet.</p>`;
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([
+        { label: "Index", href: "#/index" },
+        ...(tab !== "all" ? [{ label: activeTabObj.label }] : [])
+      ])}
+
+      ${renderPageHead({
+        title: tab === "all" ? "Index" : activeTabObj.label,
+        metaParts: [plural(activeTabObj.count, "entry", "entries")]
+      })}
+
+      <div class="tabs">${tabsHtml}</div>
+      ${body}
+    `;
+
+    mainEl.querySelectorAll(".sort-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-sort");
+        if (sortState.key === key) {
+          sortState.dir = sortState.dir === "asc" ? "desc" : "asc";
+        } else {
+          sortState.key = key;
+          sortState.dir = key === "year" || key === "rating" ? "desc" : "asc";
+        }
+        renderIndex(tab);
+      });
+    });
+  }
+
+  function renderSearch(rawQuery) {
+    const query = rawQuery.trim();
+    const nq = normalize(query);
+    setPageTitle(query ? `Search: ${query}` : "Search");
+
+    if (!nq) {
+      mainEl.innerHTML = `
+        ${renderBreadcrumb([{ label: "Search" }])}
+        ${renderPageHead({ title: "Search" })}
+        <p class="status-text">Enter a search term above.</p>
+      `;
+      return;
+    }
+
+    const matchedGenres = genres
+      .filter((g) => {
+        const haystack = `${g.name} ${g.id} ${toStringArray(g.aka).join(" ")} ${g.origin || ""} ${getExplicitDescription(g)} ${g.history || ""} ${stringifyField(g.characteristics)}`;
+        return normalize(haystack).includes(nq);
+      })
+      .sort((a, b) => compareStrings(a.name, b.name));
+
+    const matchedScenes = scenes
+      .filter((s) => {
+        const haystack = `${s.name} ${s.id} ${formatSceneKind(s)} ${getScenePeriod(s)} ${toStringArray(s.aka).join(" ")} ${s.origin || ""} ${getExplicitDescription(s)} ${s.history || ""} ${stringifyField(s.characteristics)}`;
+        return normalize(haystack).includes(nq);
+      })
+      .sort((a, b) => compareStrings(a.name, b.name));
+
+    const matchedArtists = artists
+      .filter((a) => normalize(`${a.name} ${a.id} ${a.origin || ""} ${a.bio || ""}`).includes(nq))
+      .sort((a, b) => compareStrings(a.name, b.name));
+
+    const matchedReleases = releases
+      .filter((r) => {
+        const artistNames = getArtistNames(r).join(" ");
+        const genreNames = getReleaseGenreIds(r).map((gid) => genreMap.get(gid)?.name || "").join(" ");
+        const sceneNames = getReleaseSceneIds(r).map((sid) => sceneMap.get(sid)?.name || "").join(" ");
+        const trackText = normalizeTracks(r.tracks).map((t) => t.title).join(" ");
+        const haystack = `${r.title} ${r.id} ${artistNames} ${r.year || ""} ${r.type || ""} ${genreNames} ${sceneNames} ${r.history || ""} ${r.review || ""} ${trackText}`;
+        return normalize(haystack).includes(nq);
+      })
+      .sort((a, b) => {
+        const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), -1);
+        return byYear !== 0 ? byYear : compareStrings(a.title, b.title);
+      });
+
+    const total = matchedGenres.length + matchedScenes.length + matchedArtists.length + matchedReleases.length;
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([{ label: "Search" }])}
+      ${renderPageHead({
+        title: `Search: ${query}`,
+        metaParts: [plural(total, "result", "results")]
+      })}
+
+      ${total === 0 ? `<p class="status-text">No results for “${escapeHtml(query)}”.</p>` : ""}
+
+      ${
+        matchedReleases.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Releases<span class="section__count">(${formatNumber(matchedReleases.length)})</span></h2>
+              </div>
+              <div class="shelf is-grid">${matchedReleases.map((r) => renderReleaseCard(r, null)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
+
+      ${
+        matchedArtists.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Artists<span class="section__count">(${formatNumber(matchedArtists.length)})</span></h2>
+              </div>
+              ${renderArtistRows(matchedArtists)}
+            </section>
+          `
+          : ""
+      }
+
+      ${
+        matchedGenres.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Genres<span class="section__count">(${formatNumber(matchedGenres.length)})</span></h2>
+              </div>
+              <div class="dir-grid">${matchedGenres.map((g) => renderGenreCard(g)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
+
+      ${
+        matchedScenes.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">(${formatNumber(matchedScenes.length)})</span></h2>
+              </div>
+              <div class="dir-grid">${matchedScenes.map((s) => renderSceneCard(s)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
+    `;
+  }
+
+  function renderNotFound(message) {
+    setPageTitle("Not found");
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([{ label: "Not found" }])}
+      ${renderPageHead({
+        title: "Not found",
+        description: message,
+        actionsHtml: `<a class="btn" href="#/">Back home</a>`
+      })}
+    `;
+  }
+
+  function openLightbox(src, title, desc) {
+    lightboxImgEl.setAttribute("data-ready", "false");
+    lightboxStatusEl.textContent = "Loading…";
+    lightboxStatusEl.hidden = false;
+    lightboxTitleEl.textContent = title || "";
+    lightboxDescEl.textContent = desc || "";
+    lightboxEl.setAttribute("data-open", "true");
+    lightboxEl.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+
+    lightboxImgEl.onload = () => {
+      lightboxStatusEl.hidden = true;
+      lightboxImgEl.setAttribute("data-ready", "true");
+    };
+    lightboxImgEl.onerror = () => {
+      lightboxStatusEl.textContent = "Image could not be loaded.";
+      lightboxStatusEl.hidden = false;
+    };
+    lightboxImgEl.src = src;
+    lightboxImgEl.alt = title || "";
+  }
+
+  function closeLightbox() {
+    lightboxImgEl.onload = null;
+    lightboxImgEl.onerror = null;
+    lightboxEl.setAttribute("data-open", "false");
+    lightboxEl.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    lightboxImgEl.removeAttribute("src");
+  }
+
+  function parseHash() {
+    const raw = window.location.hash.replace(/^#/, "") || "/";
+    const [pathPart, queryPart = ""] = raw.split("?");
+    const segments = pathPart.split("/").filter(Boolean).map((s) => {
+      try {
+        return decodeURIComponent(s);
+      } catch {
+        return s;
+      }
+    });
+    const params = new URLSearchParams(queryPart);
+    return { segments, params };
+  }
+
+  function route(options = {}) {
+    const { skipScroll = false } = options;
+    const { segments, params } = parseHash();
+    const first = segments[0] || "";
+
+    if (first !== "search") {
+      lastNonSearchHash = window.location.hash || "#/";
+    }
+
+    const isScenesTab = first === "scene" || (first === "index" && segments[1] === "scenes");
+    navGenresEl.classList.toggle("is-active", first === "" || first === "genre");
+    navScenesEl?.classList.toggle("is-active", isScenesTab);
+    navIndexEl.classList.toggle("is-active", first === "index" && !isScenesTab);
+
+    if (first !== "search" && document.activeElement !== searchInputEl) {
+      searchInputEl.value = "";
+    }
+
+    if (segments.length === 0) {
+      renderHome();
+    } else if (first === "genre" && segments[1]) {
+      renderGenre(segments[1]);
+    } else if (first === "scene" && segments[1]) {
+      renderScene(segments[1]);
+    } else if (first === "release" && segments[1]) {
+      renderRelease(segments[1]);
+    } else if (first === "artist" && segments[1]) {
+      renderArtist(segments[1]);
+    } else if (first === "index") {
+      renderIndex(segments[1] || "all");
+    } else if (first === "search") {
+      const q = params.get("q") || "";
+      if (document.activeElement !== searchInputEl) {
+        searchInputEl.value = q;
+      }
+      renderSearch(q);
+    } else {
+      renderNotFound(`Unknown route "#/${segments.join("/")}".`);
+    }
+
+    if (!skipScroll) {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  mainEl.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.dataset.fallbackHandled === "true") return;
+    img.dataset.fallbackHandled = "true";
+
+    const parent = img.parentElement;
+    if (parent?.classList.contains("release-card__media")) {
+      const span = document.createElement("span");
+      span.className = "cover-fallback";
+      span.textContent = img.dataset.fallback || "No cover";
+      img.replaceWith(span);
+    } else if (parent?.classList.contains("release-hero__cover-btn")) {
+      const div = document.createElement("div");
+      div.className = "release-hero__placeholder";
+      div.textContent = img.dataset.fallback || "No cover";
+      parent.replaceWith(div);
+    } else if (parent?.closest(".dir-card__covers")) {
+      const wrap = parent.closest(".dir-card__covers");
+      if (parent.tagName === "A") parent.remove();
+      else img.remove();
+      if (!wrap.children.length) wrap.remove();
+    }
+  }, true);
+
+  mainEl.addEventListener("click", (e) => {
+    const treeBtn = e.target.closest("[data-tree-toggle]");
+    if (treeBtn) {
+      const node = treeBtn.closest(".tree-node");
+      const children = node ? node.querySelector(":scope > .tree-children") : null;
+      if (!children) return;
+      const expanded = treeBtn.getAttribute("aria-expanded") === "true";
+      treeBtn.setAttribute("aria-expanded", String(!expanded));
+      children.hidden = expanded;
+      return;
+    }
+
+    const toggleGridBtn = e.target.closest("[data-toggle-grid]");
+    if (toggleGridBtn) {
+      const shelfId = toggleGridBtn.getAttribute("data-toggle-grid");
+      const shelf = document.getElementById(shelfId);
+      const section = shelf?.closest("[data-shelf-section]");
+      if (!shelf || !section) return;
+      const isGrid = shelf.classList.toggle("is-grid");
+      toggleGridBtn.setAttribute("aria-expanded", String(isGrid));
+      toggleGridBtn.textContent = isGrid ? "Show shelf" : "Show all";
+      updateShelfControls(section);
+      return;
+    }
+
+    const scrollBtn = e.target.closest("[data-scroll-to]");
+    if (scrollBtn) {
+      const targetId = scrollBtn.getAttribute("data-scroll-to");
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  });
+
+  searchFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = searchInputEl.value.trim();
+    window.location.hash = q ? `#/search?q=${encodeURIComponent(q)}` : lastNonSearchHash;
+  });
+
+  searchInputEl.addEventListener("input", () => {
+    const q = searchInputEl.value.trim();
+    const targetHash = q ? `#/search?q=${encodeURIComponent(q)}` : lastNonSearchHash;
+    history.replaceState(null, "", targetHash);
+    route({ skipScroll: true });
+  });
+
+  lightboxCloseEl.addEventListener("click", closeLightbox);
+  lightboxEl.addEventListener("click", (e) => {
+    if (e.target === lightboxEl || e.target.classList.contains("lightbox__body")) {
+      closeLightbox();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (lightboxEl.getAttribute("data-open") === "true") {
+        closeLightbox();
+        return;
+      }
+      if (document.activeElement === searchInputEl) {
+        searchInputEl.value = "";
+        searchInputEl.blur();
+        if (parseHash().segments[0] === "search") {
+          window.location.hash = lastNonSearchHash;
+        }
+      }
+      return;
+    }
+
+    if (
+      e.key === "/" &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")
+    ) {
+      e.preventDefault();
+      searchInputEl.focus();
+      searchInputEl.select();
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    mainEl.querySelectorAll("[data-shelf-section]").forEach(updateShelfControls);
+  });
+
+  window.addEventListener("hashchange", () => route());
+  route();
+})();
