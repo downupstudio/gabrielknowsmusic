@@ -2,93 +2,82 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>gabrielknowsmusic</title>
   <script>
-    (function () {
+    (() => {
       try {
-        var saved = localStorage.getItem("gkm-theme");
-        var theme = saved === "dark" || saved === "light"
-          ? saved
-          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
-      } catch (e) {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
+        const saved = localStorage.getItem("gkm-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch {}
     })();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar__inner">
+  <header class="site-header">
+    <div class="header-inner">
       <a class="brand" href="#/">gabrielknowsmusic</a>
 
-      <nav class="topbar__tools" aria-label="Primary">
-        <a class="topbar__link" id="nav-genres" href="#/">Genres</a>
-        <a class="topbar__link" id="nav-index" href="#/index">Index</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a id="nav-genres" class="nav__link" href="#/">Genres</a>
+        <a id="nav-scenes" class="nav__link" href="#/index/scenes">Scenes</a>
+        <a id="nav-index" class="nav__link" href="#/index">Index</a>
+      </nav>
 
-        <form class="search-form" id="search-form" role="search">
-          <input
-            class="search-input"
-            id="search-input"
-            type="search"
-            placeholder="Search…"
-            aria-label="Search genres, artists, and releases"
-            autocomplete="off"
-            spellcheck="false"
-          >
+      <div class="header-tools">
+        <form id="search-form" class="search" role="search">
+          <svg class="search__icon" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5"></circle>
+            <path d="M10.5 10.5L14 14"></path>
+          </svg>
+          <input id="search-input" class="search__input" type="search" placeholder="Search" autocomplete="off" aria-label="Search archive">
+          <span class="search__kbd" aria-hidden="true">/</span>
         </form>
 
-        <button
-          type="button"
-          class="theme-btn"
-          id="theme-toggle"
-          aria-label="Switch to dark mode"
-          aria-pressed="false"
-        >
-          <span class="theme-btn__icon" id="theme-icon" aria-hidden="true"></span>
-          <span id="theme-label">Dark</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
+          <span id="theme-icon" class="theme-toggle__icon" aria-hidden="true"></span>
+          <span id="theme-label" class="theme-toggle__label">Dark</span>
         </button>
-      </nav>
+      </div>
     </div>
   </header>
 
-  <main class="page" id="main-content">
-    <p class="status-text">Loading…</p>
-  </main>
+  <main id="main-content" class="container main"></main>
 
-  <footer class="footer">
-    <div class="footer__inner">
-      <span id="footer-brand">gabrielknowsmusic</span>
-      <span class="footer__links">
-        <a href="#/">Genres</a>
-        <span aria-hidden="true">·</span>
-        <a href="#/index">Index</a>
-      </span>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <span id="footer-brand" class="footer__brand">gabrielknowsmusic</span>
+        <span class="footer__tag">Editorial Music Archive</span>
+      </div>
+      <div class="footer-right">
+        <a class="footer__link" href="#/">Genres</a>
+        <a class="footer__link" href="#/index/scenes">Scenes</a>
+        <a class="footer__link" href="#/index">Index</a>
+        <button id="scroll-top-btn" class="footer__link" type="button">Top ↑</button>
+      </div>
     </div>
   </footer>
 
-  <div class="lightbox" id="lightbox" data-open="false" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
-    <div class="lightbox__bar">
-      <span class="lightbox__label">Cover</span>
-      <button type="button" class="btn" id="lightbox-close">Close</button>
-    </div>
+  <div id="lightbox" class="lightbox" data-open="false" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <button id="lightbox-close" class="lightbox__close" type="button" aria-label="Close">×</button>
     <div class="lightbox__body">
-      <div class="lightbox__stage">
-        <img class="lightbox__img" id="lightbox-img" data-ready="false" alt="">
-        <p class="lightbox__status" id="lightbox-status" hidden></p>
+      <div class="lightbox__frame">
+        <div id="lightbox-status" class="lightbox__status" hidden></div>
+        <img id="lightbox-img" class="lightbox__img" alt="" data-ready="false">
+      </div>
+      <div class="lightbox__caption">
+        <div id="lightbox-title" class="lightbox__title"></div>
+        <div id="lightbox-desc" class="lightbox__desc"></div>
       </div>
     </div>
-    <div class="lightbox__foot">
-      <div class="lightbox__title" id="lightbox-title"></div>
-      <div class="lightbox__desc" id="lightbox-desc"></div>
-    </div>
   </div>
-
-  <noscript>
-    <p class="noscript">Enable JavaScript to browse this site.</p>
-  </noscript>
 
   <script src="data.js"></script>
   <script src="app.js"></script>
