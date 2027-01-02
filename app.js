@@ -228,9 +228,11 @@
           identityMatched = true;
         }
 
-        // 700: name starts with query as word prefix (first token)
+        // 900: name starts with query as word prefix (first token) — must outrank
+        // segment/AKA matches that occur later in the name so "Hip Hop" beats
+        // "Conscious Hip Hop" for query "hip".
         if (nameTokens.length > 0 && nameTokens[0].startsWith(nterm)) {
-          termBest = Math.max(termBest, 700);
+          termBest = Math.max(termBest, 900);
           matchedFields.add("Name");
           identityMatched = true;
         }
@@ -2075,19 +2077,13 @@
       <article class="search-row">
         <div class="search-row__num">${padIndex(index)}</div>
         <div class="search-row__entry-col">
-          <div class="search-row__head">
-            ${titleHtml}
-            ${matchedLabel}
-          </div>
+          <div class="search-row__head">${titleHtml}</div>
           ${metaHtml}
-          ${snippetHtml}
         </div>
         <div class="search-row__type-col">
-          ${typeTag}
+          ${typeTag}${matchedLabel ? `<span class="search-row__matched">${matchedLabel}</span>` : ""}
         </div>
-        <div class="search-row__desc-col">
-          ${options.includeFullText ? snippetHtml : ""}
-        </div>
+        <div class="search-row__desc-col">${snippetHtml}</div>
         <div class="search-row__action-col">
           <a class="search-row__arrow" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(name)}">→</a>
         </div>
@@ -2276,8 +2272,11 @@
     }
     if (pageInput) {
       pageInput.addEventListener("input", () => {
-        const next = pageInput.value.trim();
-        searchInputEl.value = next;
+        const raw = pageInput.value;
+        const next = raw.trim();
+        if (pageInput !== document.activeElement) {
+          searchInputEl.value = raw;
+        }
         if (!next) {
           searchTab = "all";
           searchSort.mode = "relevance";
@@ -2285,7 +2284,7 @@
           updateSearchInPlace("");
         } else {
           history.replaceState(null, "", `#/search?q=${encodeURIComponent(next)}`);
-          updateSearchInPlace(next);
+          updateSearchInPlace(raw);
         }
       });
     }
@@ -2329,15 +2328,16 @@
 
     const { filtered, shown, hasMore, rowsHtml } = buildSearchRows(search, includeFullText);
 
-    // One source of truth: sync the currently focused input (never touch it otherwise)
-    // and sync the unfocused input to match.
+    // One source of truth: NEVER overwrite the focused input's raw value (preserves
+    // trailing/multiple spaces and caret position while typing). Sync only the unfocused
+    // input using the raw (untrimmed) value so spaces survive.
     const focusedInput = document.activeElement;
     const pageInput = document.getElementById("search-page-input");
-    if (focusedInput !== searchInputEl && pageInput) {
-      pageInput.value = query;
+    if (pageInput && focusedInput !== pageInput) {
+      pageInput.value = nextQuery;
     }
-    if (focusedInput !== pageInput && searchInputEl) {
-      searchInputEl.value = query;
+    if (searchInputEl && focusedInput !== searchInputEl) {
+      searchInputEl.value = nextQuery;
     }
 
     // Update page title and the "Search: <query>" heading text
@@ -2717,20 +2717,29 @@
     e.preventDefault();
     const q = searchInputEl.value.trim();
     closeDropdown();
-    window.location.hash = q ? `#/search?q=${encodeURIComponent(q)}` : lastNonSearchHash;
+    if (q) {
+      window.location.hash = `#/search?q=${encodeURIComponent(q)}`;
+    } else {
+      window.location.hash = lastNonSearchHash;
+    }
   });
 
   searchInputEl.addEventListener("input", () => {
-    const q = searchInputEl.value.trim();
-    const targetHash = q ? `#/search?q=${encodeURIComponent(q)}` : lastNonSearchHash;
-    history.replaceState(null, "", targetHash);
-    if (parseHash().segments[0] === "search") {
-      // Already on the search page: update in place so focus/caret is never lost.
-      updateSearchInPlace(q);
-    } else {
-      route({ skipScroll: true });
-    }
     renderSearchDropdown();
+  });
+
+  searchInputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const q = searchInputEl.value.trim();
+      closeDropdown();
+      if (q) {
+        window.location.hash = `#/search?q=${encodeURIComponent(q)}`;
+      } else {
+        window.location.hash = lastNonSearchHash;
+      }
+      return;
+    }
   });
 
   searchInputEl.addEventListener("focus", renderSearchDropdown);
@@ -2738,7 +2747,7 @@
     setTimeout(closeDropdown, 150);
   });
 
-  mainEl.addEventListener("click", (e) => {
+  document.addEventListener("click", (e) => {
     if (e.target.closest("#search-dropdown, #search-form")) return;
     closeDropdown();
   });
@@ -2763,16 +2772,7 @@
         closeLightbox();
         return;
       }
-      if (document.activeElement === searchInputEl) {
-        closeDropdown();
-        searchInputEl.value = "";
-        searchInputEl.blur();
-        if (parseHash().segments[0] === "search") {
-          window.location.hash = lastNonSearchHash;
-        }
-      } else {
-        closeDropdown();
-      }
+      closeDropdown();
       return;
     }
 

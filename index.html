@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="site-header">
@@ -38,8 +38,8 @@
           </svg>
           <input id="search-input" class="search__input" type="search" placeholder="Search archive..." autocomplete="off" aria-label="Search archive" aria-controls="search-dropdown" aria-expanded="false">
           <kbd class="search__kbd" aria-hidden="true">⌘K</kbd>
+          <div id="search-dropdown" class="search-dropdown" hidden role="listbox" aria-label="Search results"></div>
         </form>
-        <div id="search-dropdown" class="search-dropdown" hidden role="listbox" aria-label="Search results"></div>
 
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
           <span id="theme-label" class="theme-toggle__label">Dark</span>

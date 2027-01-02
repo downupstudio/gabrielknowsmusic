@@ -344,15 +344,15 @@ th, td {
 
 .search-dropdown {
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
+  top: calc(100% + 4px);
   right: 0;
-  width: 320px;
+  min-width: 100%;
+  max-width: min(460px, 92vw);
   background: var(--bg);
   border: 1px solid var(--line-mid);
   display: flex;
   flex-direction: column;
-  z-index: 90;
+  z-index: 200;
 }
 
 .search-dropdown[hidden] {
@@ -686,7 +686,6 @@ mark {
   max-width: var(--max-w);
   margin: 0 auto;
   padding: calc(var(--nav-h) + 24px) 24px 48px;
-  min-height: 100vh;
 }
 
 #main-content {
