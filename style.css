@@ -534,6 +534,29 @@ th, td {
   text-decoration: none;
 }
 
+.search-row__type {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.search-row__snippet {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+  margin-top: 4px;
+}
+
+.search-row__snippet mark {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 0 1px;
+}
+
 /* mark highlighting */
 
 mark {

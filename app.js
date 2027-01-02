@@ -119,10 +119,6 @@
       .filter(Boolean);
   }
 
-  function wholeWordRegex(term) {
-    return new RegExp(`(?:^|\\s|[^a-z0-9])(${escapeRegExp(term)})(?=\\s|[^a-z0-9]|$)`, "i");
-  }
-
   function escapeRegExp(value) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
@@ -135,28 +131,45 @@
     return "Entry";
   }
 
-  function searchableFields(entry) {
+  function fieldTokens(value) {
+    return normalize(String(value ?? ""))
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function identityFieldsFor(entry, type) {
     const fields = [];
     const add = (label, value) => {
       if (value == null || value === "") return;
       fields.push({ label, text: String(value) });
     };
-
     add("Name", entry.name || entry.title || "");
     add("AKA", toStringArray(entry.aka).join(" "));
-    add("Parent", entry.parent ? (genreMap.get(entry.parent)?.name || "") : "");
-    add("Origin", entry.origin || "");
-    add("Period", entry.period || entry.active || entry.years || "");
-    add("Kind", entry.kind || entry.type || "");
-    add("Summary", entry.description || entry.summary || entry.bio || "");
-    add("History", entry.history || "");
-    add("Characteristics", entry.characteristics || "");
+    if (type === "Release") {
+      add("Artist", getArtistNames(entry).join(" "));
+    }
+    return fields.filter((f) => f.text.trim().length > 0);
+  }
 
+  function fullTextFieldsFor(entry) {
+    const fields = [];
+    const add = (label, value, group) => {
+      if (value == null || value === "") return;
+      fields.push({ label, text: String(value), group });
+    };
+    add("Summary", entry.description || entry.summary || entry.bio || "", "description");
+    add("Parent", entry.parent ? (genreMap.get(entry.parent)?.name || "") : "", "origin");
+    add("Origin", entry.origin || "", "origin");
+    add("Period", entry.period || entry.active || entry.years || "", "origin");
+    add("History", entry.history || "", "history");
+    add("Characteristics", entry.characteristics || "", "history");
     return fields.filter((f) => f.text.trim().length > 0);
   }
 
   function searchEntries(query, options = {}) {
-    const { types } = options;
+    const { types, includeFullText = false } = options;
     const raw = String(query ?? "").trim();
     const nq = normalize(raw);
     const terms = splitQueryTerms(raw);
@@ -179,99 +192,137 @@
       allEntries.push({ entry: r, type: "Release" });
     }
 
-    const results = [];
+    const identityResults = [];
+    const fullTextResults = [];
 
     for (const { entry, type } of allEntries) {
-      const fields = searchableFields(entry);
+      const name = entry.name || entry.title || "";
+      const nameNorm = normalize(name);
+      const nameTokens = fieldTokens(name);
+      const akaList = toStringArray(entry.aka);
+      const nameSegments = name.split(/[\s/]+/).filter(Boolean);
+      const segmentNorms = nameSegments.map((s) => normalize(s));
+
       let score = 0;
       const matchedFields = new Set();
-      const snippets = [];
+      let identityMatched = false;
+      let fullTextMatched = false;
 
-      const nameText = String(entry.name || entry.title || "");
-      const nameNorm = normalize(nameText);
-      const akaList = toStringArray(entry.aka);
+      // Exact full name/title match (whole name equals whole query)
+      if (nq && nameNorm === nq) {
+        score = Math.max(score, 1000);
+        matchedFields.add("Name");
+        identityMatched = true;
+      }
 
       for (const term of terms) {
         const nterm = normalize(term);
+        if (!nterm) continue;
         let termBest = 0;
 
-        // Exact full name match
-        if (nameNorm === nterm) {
-          termBest = Math.max(termBest, 1000);
-          matchedFields.add("Name");
-        }
-
-        // Exact AKA or slash-separated segment of name
-        const nameSegments = nameText.split(/[\s/]+/);
-        const allNameBits = [...nameSegments, ...akaList];
-        if (allNameBits.some((b) => normalize(b) === nterm)) {
-          termBest = Math.max(termBest, 800);
+        // 850: exact match on slash-separated segment or AKA
+        const allNameBits = [...segmentNorms, ...akaList.map(normalize)];
+        if (allNameBits.includes(nterm)) {
+          termBest = Math.max(termBest, 850);
           matchedFields.add("AKA");
+          identityMatched = true;
         }
 
-        // Name starts with term
-        if (nameNorm.startsWith(nterm)) {
-          termBest = Math.max(termBest, 600);
+        // 700: name starts with query as word prefix (first token)
+        if (nameTokens.length > 0 && nameTokens[0].startsWith(nterm)) {
+          termBest = Math.max(termBest, 700);
           matchedFields.add("Name");
+          identityMatched = true;
         }
 
-        // Whole-word inside name
-        if (wholeWordRegex(nterm).test(nameNorm)) {
-          termBest = Math.max(termBest, 450);
+        // 500: whole-word match inside name/title
+        if (nameTokens.includes(nterm)) {
+          termBest = Math.max(termBest, 500);
           matchedFields.add("Name");
+          identityMatched = true;
         }
 
-        // Partial substring inside name
-        if (nameNorm.includes(nterm)) {
-          termBest = Math.max(termBest, 350);
-          matchedFields.add("Name");
-        }
-
-        // Whole-word inside AKA
-        if (akaList.some((a) => wholeWordRegex(nterm).test(normalize(a)))) {
+        // 300: whole-word match inside AKA
+        if (akaList.some((a) => fieldTokens(a).includes(nterm))) {
           termBest = Math.max(termBest, 300);
           matchedFields.add("AKA");
+          identityMatched = true;
         }
 
-        // Scan remaining fields
-        for (const field of fields) {
-          const label = field.label;
-          if (label === "Name" || label === "AKA") continue;
-          const norm = normalize(field.text);
-          if (!norm) continue;
-          let fieldScore = 0;
-          if (wholeWordRegex(nterm).test(norm)) {
-            switch (label) {
-              case "Parent": fieldScore = 200; break;
-              case "Summary": fieldScore = 120; break;
-              default: fieldScore = 60; break;
-            }
-          } else if (norm.includes(nterm)) {
-            fieldScore = 60;
-          }
-          if (fieldScore > 0) {
-            matchedFields.add(label);
-            termBest = Math.max(termBest, fieldScore);
-            snippets.push({ label, text: field.text });
+        // 150: prefix-of-word match inside name/title
+        if (nameTokens.some((t) => t.startsWith(nterm))) {
+          termBest = Math.max(termBest, 150);
+          matchedFields.add("Name");
+          identityMatched = true;
+        }
+
+        // 400: exact/whole-word match on release's artist name
+        if (type === "Release") {
+          const artistTokens = fieldTokens(getArtistNames(entry).join(" "));
+          if (artistTokens.includes(nterm)) {
+            termBest = Math.max(termBest, 400);
+            matchedFields.add("Artist");
+            identityMatched = true;
           }
         }
 
         if (termBest > 0) score += termBest;
       }
 
-    if (terms.length > 0 && score > 0) {
-      results.push({ entry, type, score, terms, matchedFields: Array.from(matchedFields), snippets });
-    }
+      // Full-text matching (never outranks identity)
+      if (includeFullText) {
+        const fFields = fullTextFieldsFor(entry);
+        for (const field of fFields) {
+          const fTokens = fieldTokens(field.text);
+          let fieldScore = 0;
+          for (const term of terms) {
+            const nterm = normalize(term);
+            if (!nterm) continue;
+            if (fTokens.includes(nterm)) {
+              fullTextMatched = true;
+              switch (field.group) {
+                case "description": fieldScore = Math.max(fieldScore, 80); break;
+                case "origin": fieldScore = Math.max(fieldScore, 60); break;
+                case "history": fieldScore = Math.max(fieldScore, 30); break;
+              }
+              matchedFields.add(field.label);
+            }
+          }
+        }
+        if (fullTextMatched && !identityMatched) {
+          score = Math.max(score, 1);
+        }
+      }
+
+      if (score > 0) {
+        const result = {
+          entry,
+          type,
+          score,
+          terms,
+          matchedFields: Array.from(matchedFields),
+          kind: identityMatched ? "identity" : "fulltext"
+        };
+        if (identityMatched) {
+          identityResults.push(result);
+        } else if (fullTextMatched && includeFullText) {
+          fullTextResults.push(result);
+        }
+      }
     }
 
-    results.sort((a, b) => {
+    const cmp = (a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return compareStrings(
         String(a.entry.name || a.entry.title || ""),
         String(b.entry.name || b.entry.title || "")
       );
-    });
+    };
 
+    identityResults.sort(cmp);
+    fullTextResults.sort(cmp);
+
+    const results = [...identityResults, ...fullTextResults];
     return {
       query: raw,
       normalized: nq,
@@ -284,15 +335,89 @@
   function highlight(text, terms) {
     let escaped = escapeHtml(String(text ?? ""));
     if (!terms || !terms.length) return escaped;
-    const sorted = [...terms].sort((a, b) => b.length - a.length);
+    const sorted = [...terms]
+      .map((t) => normalize(t))
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    if (!sorted.length) return escaped;
     let out = escaped;
     for (const term of sorted) {
-      const nterm = normalize(term);
-      if (!nterm) continue;
-      const re = new RegExp(`(${escapeRegExp(escapeHtml(term))})`, "gi");
-      out = out.replace(re, `<mark>$1</mark>`);
+      const re = new RegExp(`(?:^|\\s|[^a-z0-9])(${escapeRegExp(term)})(?=\\s|[^a-z0-9]|$)`, "gi");
+      out = out.replace(re, (match, word) => {
+        const prefix = match.slice(0, match.length - word.length);
+        return `${prefix}<mark>${word}</mark>`;
+      });
     }
     return out;
+  }
+
+  function buildExcerpt(rawText, queryTokens, maxChars = 160) {
+    if (!rawText) return "";
+    const text = String(rawText);
+    const terms = (queryTokens || []).map((t) => normalize(t)).filter(Boolean);
+    if (!terms.length) return "";
+
+    let matchIndex = -1;
+    let matchLen = 0;
+    for (const term of terms) {
+      const re = new RegExp(`(?:^|\\s|[^a-z0-9])(${escapeRegExp(term)})(?=\\s|[^a-z0-9]|$)`, "i");
+      const m = text.match(re);
+      if (m) {
+        const idx = m.index + (m[0].length - m[1].length);
+        if (matchIndex === -1 || idx < matchIndex) {
+          matchIndex = idx;
+          matchLen = m[1].length;
+        }
+      }
+    }
+    if (matchIndex === -1) return "";
+
+    let start = Math.max(0, matchIndex - 60);
+    let end = Math.min(text.length, matchIndex + matchLen + 100);
+
+    // Reserve room for up to two ellipsis so total visible output <= maxChars
+    const ellipsisAllowance = 6;
+    let sliceMax = maxChars - ellipsisAllowance;
+    if (sliceMax < 20) sliceMax = 20;
+
+    if (end - start > sliceMax) {
+      start = end - sliceMax;
+      if (start < 0) {
+        start = 0;
+        end = Math.min(text.length, sliceMax);
+      }
+    }
+
+    // Don't cut a word at the left edge: advance start to the next whole word
+    if (start > 0 && start < matchIndex && !/\s/.test(text[start])) {
+      const nextSpace = text.indexOf(" ", start);
+      if (nextSpace !== -1 && nextSpace + 1 <= matchIndex) {
+        start = nextSpace + 1;
+      }
+    }
+    // Don't cut a word at the right edge: pull end back to the last whole word
+    if (end < text.length && end > matchIndex + matchLen && !/\s/.test(text[end - 1])) {
+      const prevSpace = text.lastIndexOf(" ", end - 2);
+      if (prevSpace !== -1 && prevSpace + 1 >= matchIndex + matchLen) {
+        end = prevSpace + 1;
+      }
+    }
+
+    // Final hard cap on the raw slice
+    if (end - start > sliceMax) end = start + sliceMax;
+
+    const sliced = text.slice(start, end);
+    let out = escapeHtml(sliced);
+    for (const term of terms) {
+      const re = new RegExp(`(?:^|\\s|[^a-z0-9])(${escapeRegExp(term)})(?=\\s|[^a-z0-9]|$)`, "gi");
+      out = out.replace(re, (match, word) => {
+        const prefix = match.slice(0, match.length - word.length);
+        return `${prefix}<mark>${word}</mark>`;
+      });
+    }
+    const prefix = start > 0 ? "..." : "";
+    const suffix = end < text.length ? "..." : "";
+    return `${prefix}${out}${suffix}`;
   }
 
   function formatNumber(n) {
@@ -1941,8 +2066,8 @@
     });
   }
 
-  function renderSearchRow(result, index) {
-    const { entry, type, score, matchedFields, snippets } = result;
+  function renderSearchRow(result, index, options = {}) {
+    const { entry, type, score, kind, matchedFields } = result;
     const isGenre = type === "Genre";
     const isScene = type === "Scene";
     const isArtist = type === "Artist";
@@ -1978,20 +2103,15 @@
       if (parts.length) metaHtml = `<div class="search-row__meta">${escapeHtml(parts.join(" / "))}</div>`;
     }
 
-    let descHtml = "";
-    const summary = getExplicitDescription(entry);
-    if (summary) {
-      descHtml = `<p class="search-row__desc">${highlight(summary, result.terms || [])}</p>`;
-    }
+    const snippet = options.includeFullText
+      ? buildExcerpt(getExplicitDescription(entry), result.terms || [], 160)
+      : "";
 
-    let snippetHtml = "";
-    const shownFields = new Set(["Name", "AKA", "Parent"]);
-    const hiddenSnippets = snippets.filter((s) => !shownFields.has(s.label));
-    if (hiddenSnippets.length) {
-      const s = hiddenSnippets[0];
-      snippetHtml = `<div class="search-row__snippet">${escapeHtml(s.label)}: “${highlight(s.text, result.terms || [])}”</div>`;
-    }
+    const snippetHtml = snippet
+      ? `<div class="search-row__snippet">${snippet}</div>`
+      : "";
 
+    const typeTag = `<span class="search-row__type">${escapeHtml(type)}</span>`;
     const matchedLabel = matchedFields.length
       ? `<span class="search-row__matched">${matchedFields.join(", ")}</span>`
       : "";
@@ -2001,11 +2121,11 @@
         <div class="search-row__num">${padIndex(index)}</div>
         <div class="search-row__main">
           <div class="search-row__head">
+            ${typeTag}
             ${titleHtml}
             ${matchedLabel}
           </div>
           ${metaHtml}
-          ${descHtml}
           ${snippetHtml}
         </div>
         <div class="search-row__action">
@@ -2019,7 +2139,9 @@
     const query = rawQuery.trim();
     setPageTitle(query ? `Search: ${query}` : "Search");
 
-    const search = searchEntries(query);
+    const params = new URLSearchParams(window.location.hash.split("?")[1] || "");
+    const includeFullText = params.get("full") === "1";
+    const search = searchEntries(query, { includeFullText });
     lastSearch = search;
 
     const breadcrumbItems = [
@@ -2027,11 +2149,19 @@
       { label: "Search" }
     ];
 
+    const fullTextToggle = `
+      <label class="search-page__fulltext" style="display:inline-flex;align-items:center;gap:6px;margin-left:16px;cursor:pointer;">
+        <input type="checkbox" id="search-fulltext"${includeFullText ? " checked" : ""}>
+        <span style="font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Search full text (descriptions, history, characteristics)</span>
+      </label>
+    `;
+
     const inputHtml = `
       <div class="search-page__input">
         <label class="search-page__label" for="search-page-input">Search</label>
         <input id="search-page-input" class="search-page__input-field" type="search" value="${escapeHtml(query)}" placeholder="Search archive…" autocomplete="off" aria-label="Search archive">
         ${query ? `<button type="button" class="btn btn--compact search-page__clear" aria-label="Clear search">Clear</button>` : ""}
+        ${fullTextToggle}
       </div>
     `;
 
@@ -2046,10 +2176,10 @@
     const tabsHtml = tabs
       .map((t) => {
         const active = searchTab === t.id;
-        const hidden = t.count === 0 && t.id !== "All" && t.id !== "all";
+        const empty = t.count === 0 && t.id !== "all";
         return `
-          <a class="search-tab${active ? " is-active" : ""}${hidden ? " is-empty" : ""}"
-             href="#/search?q=${encodeURIComponent(query)}&tab=${escapeHtml(t.id)}"
+          <a class="search-tab${active ? " is-active" : ""}${empty ? " is-empty" : ""}"
+             href="#/search?q=${encodeURIComponent(query)}&tab=${escapeHtml(t.id)}&sort=${searchSort.mode}${includeFullText ? "&full=1" : ""}"
              data-tab="${escapeHtml(t.id)}">
             ${escapeHtml(t.label)}<span class="search-tab__count">${padCount(t.count)}</span>
           </a>
@@ -2080,19 +2210,41 @@
           compareStrings(String(a.entry.name || a.entry.title || ""), String(b.entry.name || b.entry.title || ""))
         );
       }
+
+      const PAGE_SIZE = 25;
+      let shown = filtered.slice(0, PAGE_SIZE);
+      const hasMore = filtered.length > PAGE_SIZE;
+
+      let rowsHtml = shown.map((r, i) => renderSearchRow(r, i + 1, { includeFullText })).join("");
+
+      if (includeFullText) {
+        const identityRows = shown.filter((r) => r.kind === "identity");
+        const fulltextRows = shown.filter((r) => r.kind === "fulltext");
+        if (identityRows.length && fulltextRows.length) {
+          const divider = `<div class="search-divider" style="margin:12px 0 4px;padding:4px 0;border-top:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Mentioned in text</div>`;
+          rowsHtml = identityRows.map((r, i) => renderSearchRow(r, i + 1, { includeFullText })).join("");
+          rowsHtml += divider + fulltextRows.map((r, i) => renderSearchRow(r, identityRows.length + i + 1, { includeFullText })).join("");
+        }
+      }
+
+      const moreBtn = hasMore
+        ? `<button type="button" class="btn btn--compact search-show-more" style="margin-top:10px;">Show more</button>`
+        : "";
+
       resultsHtml = `
         <section class="section">
           <div class="section__head">
             <h2 class="section__title">Results<span class="section__count">${padCount(filtered.length)}</span></h2>
           </div>
-          <div class="catalog-table">
+          <div class="catalog-table" id="search-results-list">
             ${renderCatalogHeader({
               titleLabel: "Entry",
               metaLabel: "Type / Match",
               bodyLabel: "Description"
             })}
-            ${filtered.map((r, i) => renderSearchRow(r, i + 1)).join("")}
+            ${rowsHtml}
           </div>
+          ${moreBtn}
         </section>
       `;
     }
@@ -2115,7 +2267,7 @@
         if (tabId) {
           searchTab = tabId;
           const q = encodeURIComponent(query);
-          window.location.hash = `#/search?q=${q}&tab=${tabId}&sort=${searchSort.mode}`;
+          window.location.hash = `#/search?q=${q}&tab=${tabId}&sort=${searchSort.mode}${includeFullText ? "&full=1" : ""}`;
         }
       });
     });
@@ -2125,9 +2277,17 @@
         const mode = btn.getAttribute("data-sort");
         searchSort.mode = mode;
         const q = encodeURIComponent(query);
-        window.location.hash = `#/search?q=${q}&tab=${searchTab}&sort=${mode}`;
+        window.location.hash = `#/search?q=${q}&tab=${searchTab}&sort=${mode}${includeFullText ? "&full=1" : ""}`;
       });
     });
+
+    const fulltextCb = mainEl.querySelector("#search-fulltext");
+    if (fulltextCb) {
+      fulltextCb.addEventListener("change", () => {
+        const q = encodeURIComponent(query);
+        window.location.hash = `#/search?q=${q}&tab=${searchTab}&sort=${searchSort.mode}&full=${fulltextCb.checked ? 1 : 0}`;
+      });
+    }
 
     const clearBtn = mainEl.querySelector(".search-page__clear");
     const pageInput = mainEl.querySelector("#search-page-input");
@@ -2151,6 +2311,30 @@
         } else {
           window.location.hash = `#/search?q=${encodeURIComponent(next)}`;
         }
+      });
+    }
+
+    const moreBtn = mainEl.querySelector(".search-show-more");
+    if (moreBtn) {
+      moreBtn.addEventListener("click", () => {
+        const list = document.getElementById("search-results-list");
+        if (!list) return;
+        const current = list.querySelectorAll(".search-row").length;
+        const next = filtered.slice(current, current + PAGE_SIZE);
+        if (includeFullText) {
+          const identityRows = next.filter((r) => r.kind === "identity");
+          const fulltextRows = next.filter((r) => r.kind === "fulltext");
+          let addHtml = identityRows.map((r, i) => renderSearchRow(r, current + i + 1, { includeFullText })).join("");
+          if (identityRows.length && fulltextRows.length) {
+            addHtml += `<div class="search-divider" style="margin:12px 0 4px;padding:4px 0;border-top:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Mentioned in text</div>`;
+          }
+          addHtml += fulltextRows.map((r, i) => renderSearchRow(r, current + identityRows.length + i + 1, { includeFullText })).join("");
+        } else {
+          addHtml = next.map((r, i) => renderSearchRow(r, current + i + 1, { includeFullText })).join("");
+        }
+        list.insertAdjacentHTML("beforeend", addHtml);
+        const remaining = filtered.length - current - next.length;
+        if (remaining <= 0) moreBtn.remove();
       });
     }
   }
