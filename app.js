@@ -25,6 +25,7 @@
 
   const mainEl = document.getElementById("main-content");
   const navGenresEl = document.getElementById("nav-genres");
+  const navScenesEl = document.getElementById("nav-scenes");
   const navIndexEl = document.getElementById("nav-index");
   const searchFormEl = document.getElementById("search-form");
   const searchInputEl = document.getElementById("search-input");
@@ -32,6 +33,7 @@
   const themeIconEl = document.getElementById("theme-icon");
   const themeLabelEl = document.getElementById("theme-label");
   const footerBrandEl = document.getElementById("footer-brand");
+  const scrollTopBtnEl = document.getElementById("scroll-top-btn");
 
   const lightboxEl = document.getElementById("lightbox");
   const lightboxImgEl = document.getElementById("lightbox-img");
@@ -46,6 +48,7 @@
   const SUN_SVG = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>`;
   const MOON_SVG = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>`;
   const CHEVRON_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"></path></svg>`;
+  const DIVIDER_HTML = `<div class="arch-divider" aria-hidden="true"><span class="arch-divider__tick"></span><span class="arch-divider__line"></span><svg class="arch-divider__reticle" width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1"></rect><line x1="8" y1="0" x2="8" y2="16" stroke="currentColor" stroke-width="1"></line><line x1="0" y1="8" x2="16" y2="8" stroke="currentColor" stroke-width="1"></line></svg><span class="arch-divider__line"></span><span class="arch-divider__tick"></span></div>`;
 
   const sortState = { key: "year", dir: "desc" };
   let lastNonSearchHash = "#/";
@@ -68,6 +71,10 @@
   });
 
   syncThemeButton();
+
+  scrollTopBtnEl?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -102,6 +109,10 @@
 
   function formatNumber(n) {
     return (Number(n) || 0).toLocaleString("en-US");
+  }
+
+  function formatIndex(n) {
+    return String(n).padStart(2, "0");
   }
 
   function plural(count, one, many) {
@@ -245,7 +256,7 @@
       <nav class="breadcrumb" aria-label="Breadcrumb">
         ${parts
           .map((item, idx) => {
-            const sep = idx > 0 ? `<span class="breadcrumb__sep" aria-hidden="true">›</span>` : "";
+            const sep = idx > 0 ? `<span class="breadcrumb__sep" aria-hidden="true">/</span>` : "";
             if (idx === parts.length - 1 || !item.href) {
               return `${sep}<span class="breadcrumb__current">${escapeHtml(item.label)}</span>`;
             }
@@ -253,6 +264,29 @@
           })
           .join("")}
       </nav>
+    `;
+  }
+
+  function renderHero({ eyebrow = "", title, metaParts = [], description = "", actionsHtml = "" }) {
+    const hasAside = metaParts.length > 0 || Boolean(description) || Boolean(actionsHtml);
+    return `
+      <section class="hero${hasAside ? "" : " hero--compact"}">
+        <div class="hero__primary">
+          ${eyebrow ? `<div class="hero__eyebrow">${escapeHtml(eyebrow)}</div>` : ""}
+          <h1 class="hero__title">${escapeHtml(title)}</h1>
+        </div>
+        ${
+          hasAside
+            ? `
+              <div class="hero__aside">
+                ${metaParts.length ? `<div class="hero__meta">${joinInlineDots(metaParts)}</div>` : ""}
+                ${description ? `<p class="hero__desc">${escapeHtml(description)}</p>` : ""}
+                ${actionsHtml ? `<div class="hero__actions">${actionsHtml}</div>` : ""}
+              </div>
+            `
+            : ""
+        }
+      </section>
     `;
   }
 
@@ -467,7 +501,7 @@
       <a class="release-card" href="#/release/${encodeURIComponent(release.id)}">
         <div class="release-card__media">${media}</div>
         <div class="release-card__info">
-          ${rank !== null ? `<span class="release-card__rank">#${formatNumber(rank)}</span>` : ""}
+          ${rank !== null ? `<span class="release-card__rank">${formatIndex(rank)}</span>` : ""}
           <div class="release-card__text">
             <div class="release-card__title" title="${escapeHtml(release.title)}">${escapeHtml(release.title)}</div>
             ${subParts.length ? `<div class="release-card__sub">${escapeHtml(subParts.join(" · "))}</div>` : ""}
@@ -479,7 +513,7 @@
 
   function renderShelfSection({ id, heading, totalCount, items, showRank, viewAllHref = null, viewAllLabel = "" }) {
     const countHtml = typeof totalCount === "number"
-      ? `<span class="section__count">${formatNumber(totalCount)}</span>`
+      ? `<span class="section__count">${formatIndex(totalCount)}</span>`
       : "";
 
     const actionHtml = viewAllHref
@@ -564,7 +598,7 @@
 
         const toggleHtml = hasKids
           ? `<button type="button" class="tree-toggle" data-tree-toggle aria-expanded="false" aria-label="Show subgenres of ${escapeHtml(sg.name)}">${CHEVRON_SVG}</button>`
-          : `<span class="tree-spacer" aria-hidden="true">·</span>`;
+          : `<span class="tree-spacer" aria-hidden="true">—</span>`;
 
         const kidsHtml = hasKids
           ? `<div class="tree-children" hidden>${renderSubgenreTree(sg.id, nextVisited)}</div>`
@@ -584,7 +618,7 @@
       .join("")}</div>`;
   }
 
-  function renderGenreCard(g) {
+  function renderGenreCard(g, index) {
     const subCount = getChildGenres(g.id).length;
     const genreReleases = getReleasesInGenre(g.id);
     const akaList = toStringArray(g.aka);
@@ -597,25 +631,29 @@
 
     return `
       <a class="genre-card" href="#/genre/${encodeURIComponent(g.id)}">
-        <div>
+        <div class="genre-card__body">
+          <div class="genre-card__top">
+            <span class="genre-card__index">${formatIndex(index + 1)}</span>
+            <span class="genre-card__kicker">${g.parent ? "Subgenre" : "Genre"}</span>
+          </div>
           <div class="genre-card__name">${escapeHtml(g.name)}</div>
           ${akaList.length ? `<div class="genre-card__aka">AKA: ${escapeHtml(akaList.join(", "))}</div>` : ""}
           ${desc ? `<p class="genre-card__desc">${escapeHtml(desc)}</p>` : ""}
-          ${
-            covers.length
-              ? `<div class="genre-card__covers">${covers
-                  .map((r) => `<img src="${escapeHtml(r.cover)}" alt="" loading="lazy">`)
-                  .join("")}</div>`
-              : ""
-          }
         </div>
+        ${
+          covers.length
+            ? `<div class="genre-card__covers">${covers
+                .map((r) => `<img src="${escapeHtml(r.cover)}" alt="" loading="lazy">`)
+                .join("")}</div>`
+            : ""
+        }
         ${footParts.length ? `<div class="genre-card__foot">${footParts.map((p) => `<span>${escapeHtml(p)}</span>`).join("")}</div>` : ""}
       </a>
     `;
   }
 
-  function renderSceneCard(s) {
-    const kindLabel = formatSceneKind(s);
+  function renderSceneCard(s, index) {
+    const kindLabel = formatSceneKind(s) || "Movement";
     const period = getScenePeriod(s);
     const sceneReleases = getReleasesInScene(s.id);
     const akaList = toStringArray(s.aka);
@@ -628,19 +666,22 @@
 
     return `
       <a class="genre-card" href="#/scene/${encodeURIComponent(s.id)}">
-        <div>
-          ${kindLabel ? `<div class="genre-card__kicker">${escapeHtml(kindLabel)}</div>` : ""}
+        <div class="genre-card__body">
+          <div class="genre-card__top">
+            <span class="genre-card__index">${formatIndex(index + 1)}</span>
+            <span class="genre-card__kicker">${escapeHtml(kindLabel)}</span>
+          </div>
           <div class="genre-card__name">${escapeHtml(s.name)}</div>
           ${akaList.length ? `<div class="genre-card__aka">AKA: ${escapeHtml(akaList.join(", "))}</div>` : ""}
           ${desc ? `<p class="genre-card__desc">${escapeHtml(desc)}</p>` : ""}
-          ${
-            covers.length
-              ? `<div class="genre-card__covers">${covers
-                  .map((r) => `<img src="${escapeHtml(r.cover)}" alt="" loading="lazy">`)
-                  .join("")}</div>`
-              : ""
-          }
         </div>
+        ${
+          covers.length
+            ? `<div class="genre-card__covers">${covers
+                .map((r) => `<img src="${escapeHtml(r.cover)}" alt="" loading="lazy">`)
+                .join("")}</div>`
+            : ""
+        }
         ${footParts.length ? `<div class="genre-card__foot">${footParts.map((p) => `<span>${escapeHtml(p)}</span>`).join("")}</div>` : ""}
       </a>
     `;
@@ -688,56 +729,55 @@
       ? `<p class="status-text">No entries yet.</p>`
       : "";
 
+    const bands = [];
+
+    if (topGenres.length) {
+      bands.push(`
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Genres<span class="section__count">${formatIndex(topGenres.length)}</span></h2>
+            <a class="btn" href="#/index/genres">All genres</a>
+          </div>
+          <div class="genre-grid">${topGenres.map((g, i) => renderGenreCard(g, i)).join("")}</div>
+        </section>
+      `);
+    }
+
+    if (sortedScenes.length) {
+      bands.push(`
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatIndex(sortedScenes.length)}</span></h2>
+            <a class="btn" href="#/index/scenes">All scenes</a>
+          </div>
+          <div class="genre-grid">${sortedScenes.map((s, i) => renderSceneCard(s, i)).join("")}</div>
+        </section>
+      `);
+    }
+
+    if (recentReleases.length) {
+      bands.push(
+        renderShelfSection({
+          id: "home-releases",
+          heading: "Releases",
+          totalCount: releases.length,
+          items: recentReleases,
+          showRank: false,
+          viewAllHref: "#/index/releases",
+          viewAllLabel: "Full index"
+        })
+      );
+    }
+
     mainEl.innerHTML = `
-      <section class="hero">
-        <h1 class="hero__title">${escapeHtml(SITE_TITLE)}</h1>
-        ${metaParts.length ? `<div class="hero__meta">${joinInlineDots(metaParts)}</div>` : ""}
-        ${siteNote ? `<p class="hero__desc">${escapeHtml(siteNote)}</p>` : ""}
-      </section>
-
-      ${
-        topGenres.length
-          ? `
-            <section class="section">
-              <div class="section__head">
-                <h2 class="section__title">Genres<span class="section__count">${formatNumber(topGenres.length)}</span></h2>
-                <a class="btn" href="#/index/genres">All genres</a>
-              </div>
-              <div class="genre-grid">${topGenres.map((g) => renderGenreCard(g)).join("")}</div>
-            </section>
-          `
-          : ""
-      }
-
-      ${
-        sortedScenes.length
-          ? `
-            <section class="section">
-              <div class="section__head">
-                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatNumber(sortedScenes.length)}</span></h2>
-                <a class="btn" href="#/index/scenes">All scenes</a>
-              </div>
-              <div class="genre-grid">${sortedScenes.map((s) => renderSceneCard(s)).join("")}</div>
-            </section>
-          `
-          : ""
-      }
-
+      ${renderHero({
+        eyebrow: "Music Archive · Catalog Index",
+        title: SITE_TITLE,
+        metaParts,
+        description: siteNote
+      })}
+      ${bands.join(DIVIDER_HTML)}
       ${emptyNotice}
-
-      ${
-        recentReleases.length
-          ? renderShelfSection({
-              id: "home-releases",
-              heading: "Releases",
-              totalCount: releases.length,
-              items: recentReleases,
-              showRank: false,
-              viewAllHref: "#/index/releases",
-              viewAllLabel: "Full index"
-            })
-          : ""
-      }
     `;
 
     initShelves();
@@ -800,7 +840,7 @@
       mainSections.push(`
         <section class="section" id="section-subgenres">
           <div class="section__head">
-            <h2 class="section__title">Subgenres<span class="section__count">${formatNumber(subgenres.length)}</span></h2>
+            <h2 class="section__title">Subgenres<span class="section__count">${formatIndex(subgenres.length)}</span></h2>
           </div>
           ${renderSubgenreTree(id, new Set([id]))}
         </section>
@@ -812,7 +852,7 @@
       mainSections.push(`
         <section class="section" id="section-artists">
           <div class="section__head">
-            <h2 class="section__title">Artists<span class="section__count">${formatNumber(genreArtists.length)}</span></h2>
+            <h2 class="section__title">Artists<span class="section__count">${formatIndex(genreArtists.length)}</span></h2>
           </div>
           ${renderArtistRows(genreArtists)}
         </section>
@@ -892,7 +932,7 @@
                 (item) => `
                   <button type="button" class="toc-btn" data-scroll-to="${escapeHtml(item.id)}">
                     <span>${escapeHtml(item.label)}</span>
-                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatNumber(item.count)}</span>` : ""}
+                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatIndex(item.count)}</span>` : ""}
                   </button>
                 `
               )
@@ -913,16 +953,15 @@
         }))
       )}
 
-      <section class="hero">
-        <h1 class="hero__title">${escapeHtml(genre.name)}</h1>
-        ${metaParts.length ? `<div class="hero__meta">${joinInlineDots(metaParts)}</div>` : ""}
-        ${description ? `<p class="hero__desc">${escapeHtml(description)}</p>` : ""}
-        ${
-          description && hasHistory
-            ? `<div class="hero__actions"><button type="button" class="text-link" data-scroll-to="section-history">Read more</button></div>`
-            : ""
-        }
-      </section>
+      ${renderHero({
+        eyebrow: parentGenre ? `${parentGenre.name} · Subgenre` : "Primary Genre",
+        title: genre.name,
+        metaParts,
+        description,
+        actionsHtml: description && hasHistory
+          ? `<button type="button" class="text-link" data-scroll-to="section-history">Read history</button>`
+          : ""
+      })}
 
       ${
         genreReleases.length > 0
@@ -935,6 +974,8 @@
             })
           : ""
       }
+
+      ${genreReleases.length > 0 && (hasMain || hasRail) ? DIVIDER_HTML : ""}
 
       ${
         hasMain || hasRail
@@ -971,7 +1012,6 @@
     const hasCharacteristics = hasText(scene.characteristics);
 
     const metaParts = [];
-    if (kindLabel) metaParts.push(kindLabel);
     if (akaList.length) metaParts.push(`AKA: ${akaList.join(", ")}`);
     if (period) metaParts.push(period);
     if (scene.origin) metaParts.push(String(scene.origin).trim());
@@ -1008,7 +1048,7 @@
       mainSections.push(`
         <section class="section" id="section-artists">
           <div class="section__head">
-            <h2 class="section__title">Artists<span class="section__count">${formatNumber(sceneArtists.length)}</span></h2>
+            <h2 class="section__title">Artists<span class="section__count">${formatIndex(sceneArtists.length)}</span></h2>
           </div>
           ${renderArtistRows(sceneArtists)}
         </section>
@@ -1085,7 +1125,7 @@
                 (item) => `
                   <button type="button" class="toc-btn" data-scroll-to="${escapeHtml(item.id)}">
                     <span>${escapeHtml(item.label)}</span>
-                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatNumber(item.count)}</span>` : ""}
+                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatIndex(item.count)}</span>` : ""}
                   </button>
                 `
               )
@@ -1104,16 +1144,15 @@
         { label: scene.name }
       ])}
 
-      <section class="hero">
-        <h1 class="hero__title">${escapeHtml(scene.name)}</h1>
-        ${metaParts.length ? `<div class="hero__meta">${joinInlineDots(metaParts)}</div>` : ""}
-        ${description ? `<p class="hero__desc">${escapeHtml(description)}</p>` : ""}
-        ${
-          description && hasHistory
-            ? `<div class="hero__actions"><button type="button" class="text-link" data-scroll-to="section-history">Read more</button></div>`
-            : ""
-        }
-      </section>
+      ${renderHero({
+        eyebrow: kindLabel || "Scene & Movement",
+        title: scene.name,
+        metaParts,
+        description,
+        actionsHtml: description && hasHistory
+          ? `<button type="button" class="text-link" data-scroll-to="section-history">Read history</button>`
+          : ""
+      })}
 
       ${
         sceneReleases.length > 0
@@ -1126,6 +1165,8 @@
             })
           : ""
       }
+
+      ${sceneReleases.length > 0 && (hasMain || hasRail) ? DIVIDER_HTML : ""}
 
       ${
         hasMain || hasRail
@@ -1235,7 +1276,7 @@
                 .map(
                   (t, i) => `
                     <div class="row-item">
-                      <span class="row-item__main"><span class="track-num">${i + 1}.</span>${escapeHtml(t.title)}</span>
+                      <span class="row-item__main"><span class="track-num">${formatIndex(i + 1)}</span>${escapeHtml(t.title)}</span>
                       ${t.length ? `<span class="row-item__meta">${escapeHtml(t.length)}</span>` : ""}
                     </div>
                   `
@@ -1251,10 +1292,13 @@
       ${renderBreadcrumb(breadcrumbItems)}
 
       <section class="release-hero">
-        <div>${coverHtml}</div>
-        <div>
-          <h1 class="hero__title">${escapeHtml(release.title)}</h1>
-          ${artistLinks ? `<div class="release-hero__artist">${artistLinks}</div>` : ""}
+        <div class="release-hero__media-col">${coverHtml}</div>
+        <div class="release-hero__meta-col">
+          <div>
+            <div class="hero__eyebrow">${escapeHtml(release.type || "Release Entry")}</div>
+            <h1 class="hero__title">${escapeHtml(release.title)}</h1>
+            ${artistLinks ? `<div class="release-hero__artist">${artistLinks}</div>` : ""}
+          </div>
           ${factRows.length ? `<dl class="release-facts">${factRows.join("")}</dl>` : ""}
         </div>
       </section>
@@ -1337,10 +1381,11 @@
         { label: artist.name }
       ])}
 
-      <section class="hero">
-        <h1 class="hero__title">${escapeHtml(artist.name)}</h1>
-        ${metaParts.length ? `<div class="hero__meta">${joinInlineDots(metaParts)}</div>` : ""}
-      </section>
+      ${renderHero({
+        eyebrow: "Artist Dossier",
+        title: artist.name,
+        metaParts
+      })}
 
       ${
         artistReleases.length > 0
@@ -1353,6 +1398,8 @@
             })
           : ""
       }
+
+      ${artistReleases.length > 0 && (hasBio || hasRail) ? DIVIDER_HTML : ""}
 
       ${
         hasBio || hasRail
@@ -1395,7 +1442,7 @@
     const tabsHtml = validTabs
       .map(
         (t) =>
-          `<a class="tab${t.id === tab ? " is-active" : ""}" href="#/index${t.id === "all" ? "" : `/${t.id}`}">${escapeHtml(t.label)}<span class="tab__count">${formatNumber(t.count)}</span></a>`
+          `<a class="tab${t.id === tab ? " is-active" : ""}" href="#/index${t.id === "all" ? "" : `/${t.id}`}">${escapeHtml(t.label)}<span class="tab__count">${formatIndex(t.count)}</span></a>`
       )
       .join("");
 
@@ -1454,7 +1501,7 @@
       ? `
         <section class="section">
           <div class="section__head">
-            <h2 class="section__title">Genres<span class="section__count">${formatNumber(sortedGenres.length)}</span></h2>
+            <h2 class="section__title">Genres<span class="section__count">${formatIndex(sortedGenres.length)}</span></h2>
           </div>
           <div class="row-list">
             ${sortedGenres
@@ -1483,7 +1530,7 @@
       ? `
         <section class="section">
           <div class="section__head">
-            <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatNumber(sortedScenes.length)}</span></h2>
+            <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatIndex(sortedScenes.length)}</span></h2>
           </div>
           <div class="row-list">
             ${sortedScenes
@@ -1513,7 +1560,7 @@
       ? `
         <section class="section">
           <div class="section__head">
-            <h2 class="section__title">Releases<span class="section__count">${formatNumber(sortedReleases.length)}</span></h2>
+            <h2 class="section__title">Releases<span class="section__count">${formatIndex(sortedReleases.length)}</span></h2>
           </div>
           <div class="index-table-wrap">
             <table class="index-table">
@@ -1557,7 +1604,7 @@
       ? `
         <section class="section">
           <div class="section__head">
-            <h2 class="section__title">Artists<span class="section__count">${formatNumber(sortedArtists.length)}</span></h2>
+            <h2 class="section__title">Artists<span class="section__count">${formatIndex(sortedArtists.length)}</span></h2>
           </div>
           ${renderArtistRows(sortedArtists)}
         </section>
@@ -1577,9 +1624,11 @@
         ...(tab !== "all" ? [{ label: activeTabObj.label }] : [])
       ])}
 
-      <section class="hero">
-        <h1 class="hero__title">Index</h1>
-      </section>
+      ${renderHero({
+        eyebrow: tab === "all" ? "Full Catalog" : `Index · ${activeTabObj.label}`,
+        title: tab === "all" ? "Index" : activeTabObj.label,
+        metaParts: [plural(activeTabObj.count, "entry", "entries")]
+      })}
 
       <div class="tabs">${tabsHtml}</div>
       ${body}
@@ -1607,9 +1656,7 @@
     if (!nq) {
       mainEl.innerHTML = `
         ${renderBreadcrumb([{ label: "Search" }])}
-        <section class="hero">
-          <h1 class="hero__title">Search</h1>
-        </section>
+        ${renderHero({ eyebrow: "Archive Lookup", title: "Search" })}
         <p class="status-text">Enter a search term above.</p>
       `;
       return;
@@ -1651,10 +1698,11 @@
 
     mainEl.innerHTML = `
       ${renderBreadcrumb([{ label: "Search" }])}
-      <section class="hero">
-        <h1 class="hero__title">${escapeHtml(query)}</h1>
-        <div class="hero__meta"><span>${escapeHtml(plural(total, "result", "results"))}</span></div>
-      </section>
+      ${renderHero({
+        eyebrow: "Search Results",
+        title: query,
+        metaParts: [plural(total, "result", "results")]
+      })}
 
       ${total === 0 ? `<p class="status-text">No results for “${escapeHtml(query)}”.</p>` : ""}
 
@@ -1663,7 +1711,7 @@
           ? `
             <section class="section">
               <div class="section__head">
-                <h2 class="section__title">Releases<span class="section__count">${formatNumber(matchedReleases.length)}</span></h2>
+                <h2 class="section__title">Releases<span class="section__count">${formatIndex(matchedReleases.length)}</span></h2>
               </div>
               <div class="shelf is-grid">${matchedReleases.map((r) => renderReleaseCard(r, null)).join("")}</div>
             </section>
@@ -1676,7 +1724,7 @@
           ? `
             <section class="section">
               <div class="section__head">
-                <h2 class="section__title">Artists<span class="section__count">${formatNumber(matchedArtists.length)}</span></h2>
+                <h2 class="section__title">Artists<span class="section__count">${formatIndex(matchedArtists.length)}</span></h2>
               </div>
               ${renderArtistRows(matchedArtists)}
             </section>
@@ -1689,9 +1737,9 @@
           ? `
             <section class="section">
               <div class="section__head">
-                <h2 class="section__title">Genres<span class="section__count">${formatNumber(matchedGenres.length)}</span></h2>
+                <h2 class="section__title">Genres<span class="section__count">${formatIndex(matchedGenres.length)}</span></h2>
               </div>
-              <div class="genre-grid">${matchedGenres.map((g) => renderGenreCard(g)).join("")}</div>
+              <div class="genre-grid">${matchedGenres.map((g, i) => renderGenreCard(g, i)).join("")}</div>
             </section>
           `
           : ""
@@ -1702,9 +1750,9 @@
           ? `
             <section class="section">
               <div class="section__head">
-                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatNumber(matchedScenes.length)}</span></h2>
+                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatIndex(matchedScenes.length)}</span></h2>
               </div>
-              <div class="genre-grid">${matchedScenes.map((s) => renderSceneCard(s)).join("")}</div>
+              <div class="genre-grid">${matchedScenes.map((s, i) => renderSceneCard(s, i)).join("")}</div>
             </section>
           `
           : ""
@@ -1716,13 +1764,12 @@
     setPageTitle("Not found");
     mainEl.innerHTML = `
       ${renderBreadcrumb([{ label: "Not found" }])}
-      <section class="hero">
-        <h1 class="hero__title">Not found</h1>
-        <p class="hero__desc">${escapeHtml(message)}</p>
-        <div class="hero__actions">
-          <a class="btn" href="#/">Back home</a>
-        </div>
-      </section>
+      ${renderHero({
+        eyebrow: "404 · Missing Entry",
+        title: "Not found",
+        description: message,
+        actionsHtml: `<a class="btn" href="#/">Back home</a>`
+      })}
     `;
   }
 
@@ -1780,8 +1827,10 @@
       lastNonSearchHash = window.location.hash || "#/";
     }
 
+    const isScenesTab = first === "scene" || (first === "index" && segments[1] === "scenes");
     navGenresEl.classList.toggle("is-active", first === "" || first === "genre");
-    navIndexEl.classList.toggle("is-active", first === "index");
+    navScenesEl?.classList.toggle("is-active", isScenesTab);
+    navIndexEl.classList.toggle("is-active", first === "index" && !isScenesTab);
 
     if (first !== "search" && document.activeElement !== searchInputEl) {
       searchInputEl.value = "";
