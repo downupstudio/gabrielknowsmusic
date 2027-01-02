@@ -30,6 +30,7 @@
   const navIndexEl = document.getElementById("nav-index");
   const searchFormEl = document.getElementById("search-form");
   const searchInputEl = document.getElementById("search-input");
+  const dropdownEl = document.getElementById("search-dropdown");
   const themeToggleEl = document.getElementById("theme-toggle");
   const themeLabelEl = document.getElementById("theme-label");
   const footerBrandEl = document.getElementById("footer-brand");
@@ -50,6 +51,12 @@
 
   const sortState = { key: "year", dir: "desc" };
   let lastNonSearchHash = "#/";
+
+  let searchTab = "all";
+  const searchSort = { mode: "relevance" };
+  let dropdownActiveIndex = -1;
+  const DROPDOWN_LIMIT = 8;
+  let lastSearch = { query: "", terms: [], results: [], total: 0 };
 
   function syncThemeButton() {
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -100,6 +107,190 @@
         seen.add(str);
         out.push(str);
       }
+    }
+    return out;
+  }
+
+  function splitQueryTerms(query) {
+    return normalize(query)
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  function wholeWordRegex(term) {
+    return new RegExp(`(?:^|\\s|[^a-z0-9])(${escapeRegExp(term)})(?=\\s|[^a-z0-9]|$)`, "i");
+  }
+
+  function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function entryTypeLabel(entry) {
+    if (entry.kind !== undefined) return "Scene";
+    if (entry.aka !== undefined && entry.parent !== undefined) return "Genre";
+    if (entry.title !== undefined) return "Release";
+    if (entry.bio !== undefined || (entry.origin !== undefined && entry.active !== undefined)) return "Artist";
+    return "Entry";
+  }
+
+  function searchableFields(entry) {
+    const fields = [];
+    const add = (label, value) => {
+      if (value == null || value === "") return;
+      fields.push({ label, text: String(value) });
+    };
+
+    add("Name", entry.name || entry.title || "");
+    add("AKA", toStringArray(entry.aka).join(" "));
+    add("Parent", entry.parent ? (genreMap.get(entry.parent)?.name || "") : "");
+    add("Origin", entry.origin || "");
+    add("Period", entry.period || entry.active || entry.years || "");
+    add("Kind", entry.kind || entry.type || "");
+    add("Summary", entry.description || entry.summary || entry.bio || "");
+    add("History", entry.history || "");
+    add("Characteristics", entry.characteristics || "");
+
+    return fields.filter((f) => f.text.trim().length > 0);
+  }
+
+  function searchEntries(query, options = {}) {
+    const { types } = options;
+    const raw = String(query ?? "").trim();
+    const nq = normalize(raw);
+    const terms = splitQueryTerms(raw);
+
+    const allEntries = [];
+    for (const g of genres) {
+      if (types && !types.includes("Genre")) continue;
+      allEntries.push({ entry: g, type: "Genre" });
+    }
+    for (const s of scenes) {
+      if (types && !types.includes("Scene")) continue;
+      allEntries.push({ entry: s, type: "Scene" });
+    }
+    for (const a of artists) {
+      if (types && !types.includes("Artist")) continue;
+      allEntries.push({ entry: a, type: "Artist" });
+    }
+    for (const r of releases) {
+      if (types && !types.includes("Release")) continue;
+      allEntries.push({ entry: r, type: "Release" });
+    }
+
+    const results = [];
+
+    for (const { entry, type } of allEntries) {
+      const fields = searchableFields(entry);
+      let score = 0;
+      const matchedFields = new Set();
+      const snippets = [];
+
+      const nameText = String(entry.name || entry.title || "");
+      const nameNorm = normalize(nameText);
+      const akaList = toStringArray(entry.aka);
+
+      for (const term of terms) {
+        const nterm = normalize(term);
+        let termBest = 0;
+
+        // Exact full name match
+        if (nameNorm === nterm) {
+          termBest = Math.max(termBest, 1000);
+          matchedFields.add("Name");
+        }
+
+        // Exact AKA or slash-separated segment of name
+        const nameSegments = nameText.split(/[\s/]+/);
+        const allNameBits = [...nameSegments, ...akaList];
+        if (allNameBits.some((b) => normalize(b) === nterm)) {
+          termBest = Math.max(termBest, 800);
+          matchedFields.add("AKA");
+        }
+
+        // Name starts with term
+        if (nameNorm.startsWith(nterm)) {
+          termBest = Math.max(termBest, 600);
+          matchedFields.add("Name");
+        }
+
+        // Whole-word inside name
+        if (wholeWordRegex(nterm).test(nameNorm)) {
+          termBest = Math.max(termBest, 450);
+          matchedFields.add("Name");
+        }
+
+        // Partial substring inside name
+        if (nameNorm.includes(nterm)) {
+          termBest = Math.max(termBest, 350);
+          matchedFields.add("Name");
+        }
+
+        // Whole-word inside AKA
+        if (akaList.some((a) => wholeWordRegex(nterm).test(normalize(a)))) {
+          termBest = Math.max(termBest, 300);
+          matchedFields.add("AKA");
+        }
+
+        // Scan remaining fields
+        for (const field of fields) {
+          const label = field.label;
+          if (label === "Name" || label === "AKA") continue;
+          const norm = normalize(field.text);
+          if (!norm) continue;
+          let fieldScore = 0;
+          if (wholeWordRegex(nterm).test(norm)) {
+            switch (label) {
+              case "Parent": fieldScore = 200; break;
+              case "Summary": fieldScore = 120; break;
+              default: fieldScore = 60; break;
+            }
+          } else if (norm.includes(nterm)) {
+            fieldScore = 60;
+          }
+          if (fieldScore > 0) {
+            matchedFields.add(label);
+            termBest = Math.max(termBest, fieldScore);
+            snippets.push({ label, text: field.text });
+          }
+        }
+
+        if (termBest > 0) score += termBest;
+      }
+
+    if (terms.length > 0 && score > 0) {
+      results.push({ entry, type, score, terms, matchedFields: Array.from(matchedFields), snippets });
+    }
+    }
+
+    results.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return compareStrings(
+        String(a.entry.name || a.entry.title || ""),
+        String(b.entry.name || b.entry.title || "")
+      );
+    });
+
+    return {
+      query: raw,
+      normalized: nq,
+      terms,
+      results,
+      total: results.length,
+    };
+  }
+
+  function highlight(text, terms) {
+    let escaped = escapeHtml(String(text ?? ""));
+    if (!terms || !terms.length) return escaped;
+    const sorted = [...terms].sort((a, b) => b.length - a.length);
+    let out = escaped;
+    for (const term of sorted) {
+      const nterm = normalize(term);
+      if (!nterm) continue;
+      const re = new RegExp(`(${escapeRegExp(escapeHtml(term))})`, "gi");
+      out = out.replace(re, `<mark>$1</mark>`);
     }
     return out;
   }
@@ -214,11 +405,6 @@
 
   function getExplicitDescription(entry) {
     return String(entry?.description ?? entry?.summary ?? "").trim();
-  }
-
-  function stringifyField(value) {
-    if (Array.isArray(value)) return value.map((v) => String(v ?? "")).join(" ");
-    return String(value ?? "");
   }
 
   function renderProse(text) {
@@ -1755,131 +1941,218 @@
     });
   }
 
-  function renderSearch(rawQuery) {
-    const query = rawQuery.trim();
-    const nq = normalize(query);
-    setPageTitle(query ? `Search: ${query}` : "Search");
+  function renderSearchRow(result, index) {
+    const { entry, type, score, matchedFields, snippets } = result;
+    const isGenre = type === "Genre";
+    const isScene = type === "Scene";
+    const isArtist = type === "Artist";
+    const isRelease = type === "Release";
+    const name = entry.name || entry.title || "";
+    const href = (() => {
+      if (isGenre) return `#/genre/${encodeURIComponent(entry.id)}`;
+      if (isScene) return `#/scene/${encodeURIComponent(entry.id)}`;
+      if (isArtist) return `#/artist/${encodeURIComponent(entry.id)}`;
+      if (isRelease) return `#/release/${encodeURIComponent(entry.id)}`;
+      return "#";
+    })();
 
-    if (!nq) {
-      mainEl.innerHTML = `
-        ${renderBreadcrumb([{ label: "Search" }])}
-        ${renderPageHead({ title: "Search" })}
-        <p class="status-text">Enter a search term above.</p>
-      `;
-      return;
+    const titleHtml = `<a href="${escapeHtml(href)}" class="search-row__title">${highlight(name, result.terms || [])}</a>`;
+
+    let metaHtml = "";
+    if (isGenre) {
+      const parentGenre = entry.parent ? genreMap.get(entry.parent) : null;
+      const parts = [];
+      if (parentGenre) parts.push(`Parent: ${escapeHtml(parentGenre.name)}`);
+      if (entry.origin) parts.push(`Origin: ${escapeHtml(entry.origin)}`);
+      if (parts.length) metaHtml = `<div class="search-row__meta">${parts.join(" / ")}</div>`;
+    } else if (isScene) {
+      const parts = [];
+      if (entry.kind) parts.push(entry.kind);
+      if (entry.origin) parts.push(entry.origin);
+      if (parts.length) metaHtml = `<div class="search-row__meta">${parts.join(" / ")}</div>`;
+    } else if (isRelease) {
+      const artistNames = getArtistNames(entry).join(", ");
+      const parts = [];
+      if (artistNames) parts.push(artistNames);
+      if (entry.year) parts.push(String(entry.year));
+      if (parts.length) metaHtml = `<div class="search-row__meta">${escapeHtml(parts.join(" / "))}</div>`;
     }
 
-    const matchedGenres = genres
-      .filter((g) => {
-        const haystack = `${g.name} ${g.id} ${toStringArray(g.aka).join(" ")} ${g.origin || ""} ${getExplicitDescription(g)} ${g.history || ""} ${stringifyField(g.characteristics)}`;
-        return normalize(haystack).includes(nq);
+    let descHtml = "";
+    const summary = getExplicitDescription(entry);
+    if (summary) {
+      descHtml = `<p class="search-row__desc">${highlight(summary, result.terms || [])}</p>`;
+    }
+
+    let snippetHtml = "";
+    const shownFields = new Set(["Name", "AKA", "Parent"]);
+    const hiddenSnippets = snippets.filter((s) => !shownFields.has(s.label));
+    if (hiddenSnippets.length) {
+      const s = hiddenSnippets[0];
+      snippetHtml = `<div class="search-row__snippet">${escapeHtml(s.label)}: “${highlight(s.text, result.terms || [])}”</div>`;
+    }
+
+    const matchedLabel = matchedFields.length
+      ? `<span class="search-row__matched">${matchedFields.join(", ")}</span>`
+      : "";
+
+    return `
+      <article class="search-row">
+        <div class="search-row__num">${padIndex(index)}</div>
+        <div class="search-row__main">
+          <div class="search-row__head">
+            ${titleHtml}
+            ${matchedLabel}
+          </div>
+          ${metaHtml}
+          ${descHtml}
+          ${snippetHtml}
+        </div>
+        <div class="search-row__action">
+          <a class="search-row__arrow" href="${escapeHtml(href)}" aria-label="Open ${escapeHtml(name)}">→</a>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderSearch(rawQuery) {
+    const query = rawQuery.trim();
+    setPageTitle(query ? `Search: ${query}` : "Search");
+
+    const search = searchEntries(query);
+    lastSearch = search;
+
+    const breadcrumbItems = [
+      { label: "Home", href: "#/" },
+      { label: "Search" }
+    ];
+
+    const inputHtml = `
+      <div class="search-page__input">
+        <label class="search-page__label" for="search-page-input">Search</label>
+        <input id="search-page-input" class="search-page__input-field" type="search" value="${escapeHtml(query)}" placeholder="Search archive…" autocomplete="off" aria-label="Search archive">
+        ${query ? `<button type="button" class="btn btn--compact search-page__clear" aria-label="Clear search">Clear</button>` : ""}
+      </div>
+    `;
+
+    const tabs = [
+      { id: "all", label: "All", count: search.total },
+      { id: "Genre", label: "Genres", count: search.results.filter((r) => r.type === "Genre").length },
+      { id: "Scene", label: "Scenes", count: search.results.filter((r) => r.type === "Scene").length },
+      { id: "Artist", label: "Artists", count: search.results.filter((r) => r.type === "Artist").length },
+      { id: "Release", label: "Releases", count: search.results.filter((r) => r.type === "Release").length }
+    ];
+
+    const tabsHtml = tabs
+      .map((t) => {
+        const active = searchTab === t.id;
+        const hidden = t.count === 0 && t.id !== "All" && t.id !== "all";
+        return `
+          <a class="search-tab${active ? " is-active" : ""}${hidden ? " is-empty" : ""}"
+             href="#/search?q=${encodeURIComponent(query)}&tab=${escapeHtml(t.id)}"
+             data-tab="${escapeHtml(t.id)}">
+            ${escapeHtml(t.label)}<span class="search-tab__count">${padCount(t.count)}</span>
+          </a>
+        `;
       })
-      .sort((a, b) => compareStrings(a.name, b.name));
+      .join("");
 
-    const matchedScenes = scenes
-      .filter((s) => {
-        const haystack = `${s.name} ${s.id} ${formatSceneKind(s)} ${getScenePeriod(s)} ${toStringArray(s.aka).join(" ")} ${s.origin || ""} ${getExplicitDescription(s)} ${s.history || ""} ${stringifyField(s.characteristics)}`;
-        return normalize(haystack).includes(nq);
-      })
-      .sort((a, b) => compareStrings(a.name, b.name));
+    const sortHtml = `
+      <div class="search-sort">
+        <label class="search-sort__label">Sort</label>
+        <button type="button" class="search-sort__btn${searchSort.mode === "relevance" ? " is-active" : ""}" data-sort="relevance">Relevance</button>
+        <button type="button" class="search-sort__btn${searchSort.mode === "alpha" ? " is-active" : ""}" data-sort="alpha">A–Z</button>
+      </div>
+    `;
 
-    const matchedArtists = artists
-      .filter((a) => normalize(`${a.name} ${a.id} ${a.origin || ""} ${a.bio || ""}`).includes(nq))
-      .sort((a, b) => compareStrings(a.name, b.name));
+    const headerActions = tabsHtml + sortHtml;
 
-    const matchedReleases = releases
-      .filter((r) => {
-        const artistNames = getArtistNames(r).join(" ");
-        const genreNames = getReleaseGenreIds(r).map((gid) => genreMap.get(gid)?.name || "").join(" ");
-        const sceneNames = getReleaseSceneIds(r).map((sid) => sceneMap.get(sid)?.name || "").join(" ");
-        const trackText = normalizeTracks(r.tracks).map((t) => t.title).join(" ");
-        const haystack = `${r.title} ${r.id} ${artistNames} ${r.year || ""} ${r.type || ""} ${genreNames} ${sceneNames} ${r.history || ""} ${r.review || ""} ${trackText}`;
-        return normalize(haystack).includes(nq);
-      })
-      .sort((a, b) => {
-        const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), -1);
-        return byYear !== 0 ? byYear : compareStrings(a.title, b.title);
-      });
-
-    const total = matchedGenres.length + matchedScenes.length + matchedArtists.length + matchedReleases.length;
+    let resultsHtml = "";
+    if (search.total === 0) {
+      resultsHtml = `<p class="status-text">No results for “${escapeHtml(query)}”.</p>`;
+    } else {
+      let filtered = search.results;
+      if (searchTab !== "all") {
+        filtered = search.results.filter((r) => r.type === searchTab);
+      }
+      if (searchSort.mode === "alpha") {
+        filtered = [...filtered].sort((a, b) =>
+          compareStrings(String(a.entry.name || a.entry.title || ""), String(b.entry.name || b.entry.title || ""))
+        );
+      }
+      resultsHtml = `
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Results<span class="section__count">${padCount(filtered.length)}</span></h2>
+          </div>
+          <div class="catalog-table">
+            ${renderCatalogHeader({
+              titleLabel: "Entry",
+              metaLabel: "Type / Match",
+              bodyLabel: "Description"
+            })}
+            ${filtered.map((r, i) => renderSearchRow(r, i + 1)).join("")}
+          </div>
+        </section>
+      `;
+    }
 
     mainEl.innerHTML = `
-      ${renderBreadcrumb([{ label: "Search" }])}
+      ${renderBreadcrumb(breadcrumbItems)}
       ${renderPageHead({
         title: `Search: ${query}`,
-        metaParts: [plural(total, "result", "results")]
+        metaParts: [plural(search.total, "result", "results")],
+        actionsHtml: inputHtml + headerActions
       })}
 
-      ${total === 0 ? `<p class="status-text">No results for “${escapeHtml(query)}”.</p>` : ""}
-
-      ${
-        matchedReleases.length
-          ? `
-            <section class="section">
-              <div class="section__head">
-                <h2 class="section__title">Releases<span class="section__count">${padCount(matchedReleases.length)}</span></h2>
-              </div>
-              <div class="section__rule">
-                <div class="shelf is-grid">${matchedReleases.map((r) => renderReleaseCard(r, null)).join("")}</div>
-              </div>
-            </section>
-          `
-          : ""
-      }
-
-      ${
-        matchedArtists.length
-          ? `
-            <section class="section">
-              <div class="section__head">
-                <h2 class="section__title">Artists<span class="section__count">${padCount(matchedArtists.length)}</span></h2>
-              </div>
-              ${renderArtistRows(matchedArtists, true)}
-            </section>
-          `
-          : ""
-      }
-
-      ${
-        matchedGenres.length
-          ? `
-            <section class="section">
-              <div class="section__head">
-                <h2 class="section__title">Genres<span class="section__count">${padCount(matchedGenres.length)}</span></h2>
-              </div>
-              <div class="catalog-table">
-                ${renderCatalogHeader({
-                  titleLabel: "Genre",
-                  metaLabel: "Classification",
-                  bodyLabel: "Description / Subgenres"
-                })}
-                ${matchedGenres.map((g, i) => renderGenreRow(g, i)).join("")}
-              </div>
-            </section>
-          `
-          : ""
-      }
-
-      ${
-        matchedScenes.length
-          ? `
-            <section class="section">
-              <div class="section__head">
-                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${padCount(matchedScenes.length)}</span></h2>
-              </div>
-              <div class="catalog-table">
-                ${renderCatalogHeader({
-                  titleLabel: "Scene / Movement",
-                  metaLabel: "Era / Region / AKA",
-                  bodyLabel: "Description / Related"
-                })}
-                ${matchedScenes.map((s, i) => renderSceneRow(s, i)).join("")}
-              </div>
-            </section>
-          `
-          : ""
-      }
+      ${resultsHtml}
     `;
+
+    mainEl.querySelectorAll(".search-tab").forEach((tab) => {
+      tab.addEventListener("click", (e) => {
+        e.preventDefault();
+        const tabId = tab.getAttribute("data-tab");
+        if (tabId) {
+          searchTab = tabId;
+          const q = encodeURIComponent(query);
+          window.location.hash = `#/search?q=${q}&tab=${tabId}&sort=${searchSort.mode}`;
+        }
+      });
+    });
+
+    mainEl.querySelectorAll(".search-sort__btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-sort");
+        searchSort.mode = mode;
+        const q = encodeURIComponent(query);
+        window.location.hash = `#/search?q=${q}&tab=${searchTab}&sort=${mode}`;
+      });
+    });
+
+    const clearBtn = mainEl.querySelector(".search-page__clear");
+    const pageInput = mainEl.querySelector("#search-page-input");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        searchTab = "all";
+        searchSort.mode = "relevance";
+        pageInput.value = "";
+        searchInputEl.value = "";
+        window.location.hash = lastNonSearchHash;
+      });
+    }
+    if (pageInput) {
+      pageInput.addEventListener("input", () => {
+        const next = pageInput.value.trim();
+        searchInputEl.value = next;
+        if (!next) {
+          searchTab = "all";
+          searchSort.mode = "relevance";
+          window.location.hash = lastNonSearchHash;
+        } else {
+          window.location.hash = `#/search?q=${encodeURIComponent(next)}`;
+        }
+      });
+    }
   }
 
   function renderNotFound(message) {
@@ -1971,6 +2244,8 @@
       renderIndex(segments[1] || "all");
     } else if (first === "search") {
       const q = params.get("q") || "";
+      searchTab = params.get("tab") || "all";
+      searchSort.mode = params.get("sort") || "relevance";
       if (document.activeElement !== searchInputEl) {
         searchInputEl.value = q;
       }
@@ -2044,9 +2319,88 @@
     }
   });
 
+  function renderSearchDropdown() {
+    const dropdown = document.getElementById("search-dropdown");
+    if (!dropdown) return;
+    const query = searchInputEl.value.trim();
+    dropdownActiveIndex = -1;
+
+    if (!query) {
+      dropdown.hidden = true;
+      dropdown.innerHTML = "";
+      searchInputEl.setAttribute("aria-expanded", "false");
+      return;
+    }
+
+    const search = searchEntries(query);
+    const top = search.results.slice(0, DROPDOWN_LIMIT);
+
+    if (!top.length) {
+      dropdown.hidden = true;
+      dropdown.innerHTML = "";
+      searchInputEl.setAttribute("aria-expanded", "false");
+      return;
+    }
+
+    const itemsHtml = top
+      .map((result, idx) => {
+        const { entry, type, score } = result;
+        const name = entry.name || entry.title || "";
+        const href = (() => {
+          if (type === "Genre") return `#/genre/${encodeURIComponent(entry.id)}`;
+          if (type === "Scene") return `#/scene/${encodeURIComponent(entry.id)}`;
+          if (type === "Artist") return `#/artist/${encodeURIComponent(entry.id)}`;
+          if (type === "Release") return `#/release/${encodeURIComponent(entry.id)}`;
+          return "#";
+        })();
+        const active = idx === dropdownActiveIndex ? ' aria-current="true" class="is-active"' : "";
+        return `
+          <a href="${escapeHtml(href)}" class="search-dropdown__item" data-index="${idx}"${active}>
+            <span class="search-dropdown__title">${highlight(name, search.terms)}</span>
+            <span class="search-dropdown__type">${escapeHtml(type)}</span>
+          </a>
+        `;
+      })
+      .join("");
+
+    const viewAll = search.total > DROPDOWN_LIMIT
+      ? `<a href="#/search?q=${encodeURIComponent(query)}" class="search-dropdown__viewall">View all ${formatNumber(search.total)} results →</a>`
+      : "";
+
+    dropdown.innerHTML = `
+      <div class="search-dropdown__header">${escapeHtml(query)}</div>
+      <div class="search-dropdown__list">${itemsHtml}</div>
+      ${viewAll}
+    `;
+    dropdown.hidden = false;
+    searchInputEl.setAttribute("aria-expanded", "true");
+  }
+
+  function openDropdownItem(index) {
+    const dropdown = document.getElementById("search-dropdown");
+    if (!dropdown) return;
+    const link = dropdown.querySelector(`.search-dropdown__item[data-index="${index}"]`);
+    if (link) {
+      window.location.href = link.getAttribute("href");
+    } else if (index >= 0) {
+      window.location.hash = `#/search?q=${encodeURIComponent(searchInputEl.value.trim())}`;
+    }
+  }
+
+  function closeDropdown() {
+    const dropdown = document.getElementById("search-dropdown");
+    if (dropdown) {
+      dropdown.hidden = true;
+      dropdown.innerHTML = "";
+    }
+    searchInputEl.setAttribute("aria-expanded", "false");
+    dropdownActiveIndex = -1;
+  }
+
   searchFormEl.addEventListener("submit", (e) => {
     e.preventDefault();
     const q = searchInputEl.value.trim();
+    closeDropdown();
     window.location.hash = q ? `#/search?q=${encodeURIComponent(q)}` : lastNonSearchHash;
   });
 
@@ -2055,6 +2409,17 @@
     const targetHash = q ? `#/search?q=${encodeURIComponent(q)}` : lastNonSearchHash;
     history.replaceState(null, "", targetHash);
     route({ skipScroll: true });
+    renderSearchDropdown();
+  });
+
+  searchInputEl.addEventListener("focus", renderSearchDropdown);
+  searchInputEl.addEventListener("blur", () => {
+    setTimeout(closeDropdown, 150);
+  });
+
+  mainEl.addEventListener("click", (e) => {
+    if (e.target.closest("#search-dropdown, #search-form")) return;
+    closeDropdown();
   });
 
   lightboxCloseEl.addEventListener("click", closeLightbox);
@@ -2078,12 +2443,37 @@
         return;
       }
       if (document.activeElement === searchInputEl) {
+        closeDropdown();
         searchInputEl.value = "";
         searchInputEl.blur();
         if (parseHash().segments[0] === "search") {
           window.location.hash = lastNonSearchHash;
         }
+      } else {
+        closeDropdown();
       }
+      return;
+    }
+
+    const dropdown = document.getElementById("search-dropdown");
+    const isDropdownOpen = dropdown && !dropdown.hidden && dropdown.children.length;
+    if (e.key === "ArrowDown" && document.activeElement === searchInputEl && isDropdownOpen) {
+      e.preventDefault();
+      dropdownActiveIndex = Math.min(dropdownActiveIndex + 1, dropdown.querySelectorAll(".search-dropdown__item").length - 1);
+      renderSearchDropdown();
+      return;
+    }
+
+    if (e.key === "ArrowUp" && document.activeElement === searchInputEl && isDropdownOpen) {
+      e.preventDefault();
+      dropdownActiveIndex = Math.max(dropdownActiveIndex - 1, -1);
+      renderSearchDropdown();
+      return;
+    }
+
+    if (e.key === "Enter" && document.activeElement === searchInputEl && dropdownActiveIndex >= 0 && isDropdownOpen) {
+      e.preventDefault();
+      openDropdownItem(dropdownActiveIndex);
       return;
     }
 

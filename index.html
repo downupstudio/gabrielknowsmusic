@@ -36,9 +36,10 @@
             <circle cx="7" cy="7" r="4.5"></circle>
             <path d="M10.5 10.5L14 14"></path>
           </svg>
-          <input id="search-input" class="search__input" type="search" placeholder="Search archive..." autocomplete="off" aria-label="Search archive">
+          <input id="search-input" class="search__input" type="search" placeholder="Search archive..." autocomplete="off" aria-label="Search archive" aria-controls="search-dropdown" aria-expanded="false">
           <kbd class="search__kbd" aria-hidden="true">⌘K</kbd>
         </form>
+        <div id="search-dropdown" class="search-dropdown" hidden role="listbox" aria-label="Search results"></div>
 
         <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
           <span id="theme-label" class="theme-toggle__label">Dark</span>
