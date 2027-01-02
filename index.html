@@ -16,7 +16,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -51,13 +51,53 @@
   <main id="main-content" class="container main"></main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <span id="footer-brand" class="footer__brand">gabrielknowsmusic</span>
-      <div class="footer-right">
-        <a class="footer__link" href="#/">Genres</a>
-        <a class="footer__link" href="#/index/scenes">Scenes</a>
-        <a class="footer__link" href="#/index">Index</a>
-        <button id="scroll-top-btn" class="footer__link" type="button">Top ↑</button>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col footer-col--brand">
+          <a id="footer-brand" class="footer__brand" href="#/">gabrielknowsmusic</a>
+          <p class="footer__tagline">Independent editorial music archive cataloging genres, regional scenes, artists, and foundational releases.</p>
+          <div id="footer-meta" class="footer__stats"></div>
+        </div>
+
+        <div class="footer-col footer-col--nav">
+          <h2 class="footer__heading">Archive</h2>
+          <ul class="footer__list">
+            <li><a class="footer__link" href="#/">Home</a></li>
+            <li><a class="footer__link" href="#/index/genres">Genres</a></li>
+            <li><a class="footer__link" href="#/index/scenes">Scenes &amp; Movements</a></li>
+            <li><a class="footer__link" href="#/index/releases">Releases</a></li>
+            <li><a class="footer__link" href="#/index/artists">Artists</a></li>
+            <li><a class="footer__link" href="#/index">Full Index</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col footer-col--jump">
+          <h2 class="footer__heading">Quick-Jump Index</h2>
+          <ul id="footer-quick-jump" class="footer__list"></ul>
+        </div>
+
+        <div class="footer-col footer-col--colophon">
+          <h2 class="footer__heading">Colophon</h2>
+          <dl class="colophon-list">
+            <dt>Type</dt>
+            <dd>Newsreader, Inter, IBM Plex Mono</dd>
+            <dt>Paper</dt>
+            <dd>#F6F5F2 / #1A1A1A / #4A4A4A</dd>
+            <dt>Grid</dt>
+            <dd>12-col Swiss index, 1px rules, 0px radius</dd>
+            <dt>Search</dt>
+            <dd>⌘K / Ctrl+K or /</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-bottom__meta">
+          <span>Static Archival Edition</span>
+          <span aria-hidden="true">/</span>
+          <span id="footer-updated">—</span>
+        </div>
+        <button id="scroll-top-btn" class="btn btn--compact" type="button">Back to top ↑</button>
       </div>
     </div>
   </footer>
