@@ -8,3 +8,20 @@
       history: "",
       characteristics: ""
     },
+
+
+    scenes
+
+scenes: [
+  {
+    id: "",
+    name: "",
+    kind: "",
+    period: "",
+    origin: "",
+    aka: [],
+    description: "",
+    history: "",
+    characteristics: ""
+  }
+],

@@ -1,12 +1,15 @@
 (() => {
   "use strict";
 
-  const DATA = window.SITE_DATA || { site: {}, genres: [], artists: [], releases: [] };
+  const DATA = window.SITE_DATA || { site: {}, genres: [], scenes: [], artists: [], releases: [] };
   const SITE_TITLE = String(DATA.site?.title || "gabrielknowsmusic").trim() || "gabrielknowsmusic";
   const THEME_KEY = "gkm-theme";
 
   const genres = Array.isArray(DATA.genres)
     ? DATA.genres.filter((g) => g && typeof g.id === "string" && g.id.trim() && g.name)
+    : [];
+  const scenes = Array.isArray(DATA.scenes)
+    ? DATA.scenes.filter((s) => s && typeof s.id === "string" && s.id.trim() && s.name)
     : [];
   const artists = Array.isArray(DATA.artists)
     ? DATA.artists.filter((a) => a && typeof a.id === "string" && a.id.trim() && a.name)
@@ -16,6 +19,7 @@
     : [];
 
   const genreMap = new Map(genres.map((g) => [g.id, g]));
+  const sceneMap = new Map(scenes.map((s) => [s.id, s]));
   const artistMap = new Map(artists.map((a) => [a.id, a]));
   const releaseMap = new Map(releases.map((r) => [r.id, r]));
 
@@ -43,14 +47,8 @@
   const MOON_SVG = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>`;
   const CHEVRON_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"></path></svg>`;
 
-  const sortState = {
-    key: "year",
-    dir: "desc"
-  };
-
+  const sortState = { key: "year", dir: "desc" };
   let lastNonSearchHash = "#/";
-
-  /* ---------- Theme ---------- */
 
   function syncThemeButton() {
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
@@ -65,15 +63,11 @@
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* ignore storage errors */
-    }
+    } catch {}
     syncThemeButton();
   });
 
   syncThemeButton();
-
-  /* ---------- Helpers ---------- */
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -115,6 +109,54 @@
     return `${formatNumber(n)} ${n === 1 ? one : many}`;
   }
 
+  function getSceneKind(scene) {
+    const raw = String(scene?.kind ?? scene?.type ?? "").trim().toLowerCase();
+    if (raw === "scene") return "scene";
+    if (raw === "movement") return "movement";
+    return "";
+  }
+
+  function formatSceneKind(scene) {
+    const kind = getSceneKind(scene);
+    if (kind === "scene") return "Scene";
+    if (kind === "movement") return "Movement";
+    return "";
+  }
+
+  function getScenePeriod(scene) {
+    return String(scene?.period ?? scene?.active ?? scene?.years ?? "").trim();
+  }
+
+  function getSceneCountParts(items) {
+    let sceneCount = 0;
+    let movementCount = 0;
+    let untypedCount = 0;
+    for (const item of items) {
+      const k = getSceneKind(item);
+      if (k === "scene") sceneCount++;
+      else if (k === "movement") movementCount++;
+      else untypedCount++;
+    }
+    if (untypedCount > 0) {
+      return [items.length === 1 ? "1 scene or movement" : `${formatNumber(items.length)} scenes & movements`];
+    }
+    const parts = [];
+    if (sceneCount > 0) parts.push(plural(sceneCount, "scene", "scenes"));
+    if (movementCount > 0) parts.push(plural(movementCount, "movement", "movements"));
+    return parts;
+  }
+
+  function getSceneLabel(items) {
+    if (!items.length) return "Scenes & Movements";
+    const kinds = new Set(items.map(getSceneKind));
+    if (kinds.size === 1) {
+      const only = getSceneKind(items[0]);
+      if (only === "scene") return items.length === 1 ? "Scene" : "Scenes";
+      if (only === "movement") return items.length === 1 ? "Movement" : "Movements";
+    }
+    return items.length === 1 ? "Scene or movement" : "Scenes & Movements";
+  }
+
   function parseYearValue(year) {
     if (year == null || year === "") return null;
     const n = Number(year);
@@ -150,9 +192,18 @@
     return String(a ?? "").localeCompare(String(b ?? ""), undefined, { sensitivity: "base" });
   }
 
-  function getExplicitDescription(genre) {
-    const desc = String(genre.description ?? genre.summary ?? "").trim();
-    return desc;
+  function sortByReleaseRank(list) {
+    return [...list].sort((a, b) => {
+      const byRating = compareNullableNumbers(parseRatingValue(a.rating), parseRatingValue(b.rating), -1);
+      if (byRating !== 0) return byRating;
+      const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), -1);
+      if (byYear !== 0) return byYear;
+      return compareStrings(a.title, b.title);
+    });
+  }
+
+  function getExplicitDescription(entry) {
+    return String(entry?.description ?? entry?.summary ?? "").trim();
   }
 
   function stringifyField(value) {
@@ -189,7 +240,7 @@
   }
 
   function renderBreadcrumb(items) {
-    const parts = [{ label: "All genres", href: "#/" }, ...items];
+    const parts = [{ label: "Home", href: "#/" }, ...items];
     return `
       <nav class="breadcrumb" aria-label="Breadcrumb">
         ${parts
@@ -216,7 +267,17 @@
       .join("");
   }
 
-  /* ---------- Graph Queries ---------- */
+  function renderGenreLinksHtml(entries) {
+    return entries
+      .map((g) => `<a class="inline-link" href="#/genre/${encodeURIComponent(g.id)}">${escapeHtml(g.name)}</a>`)
+      .join(", ");
+  }
+
+  function renderSceneLinksHtml(entries) {
+    return entries
+      .map((s) => `<a class="inline-link" href="#/scene/${encodeURIComponent(s.id)}">${escapeHtml(s.name)}</a>`)
+      .join(", ");
+  }
 
   function getArtistIds(release) {
     return toStringArray(release.artist ?? release.artists);
@@ -241,6 +302,10 @@
 
   function getReleaseGenreIds(release) {
     return toStringArray(release.genres);
+  }
+
+  function getReleaseSceneIds(release) {
+    return toStringArray(release.scenes);
   }
 
   function getChildGenres(parentId) {
@@ -279,15 +344,15 @@
 
   function getReleasesInGenre(genreId) {
     const validIds = getDescendantGenreIds(genreId);
-    return releases
-      .filter((r) => getReleaseGenreIds(r).some((gid) => validIds.has(gid)))
-      .sort((a, b) => {
-        const byRating = compareNullableNumbers(parseRatingValue(a.rating), parseRatingValue(b.rating), -1);
-        if (byRating !== 0) return byRating;
-        const byYear = compareNullableNumbers(parseYearValue(a.year), parseYearValue(b.year), -1);
-        if (byYear !== 0) return byYear;
-        return compareStrings(a.title, b.title);
-      });
+    return sortByReleaseRank(
+      releases.filter((r) => getReleaseGenreIds(r).some((gid) => validIds.has(gid)))
+    );
+  }
+
+  function getReleasesInScene(sceneId) {
+    return sortByReleaseRank(
+      releases.filter((r) => getReleaseSceneIds(r).includes(sceneId))
+    );
   }
 
   function getArtistsInGenre(genreId) {
@@ -300,6 +365,26 @@
     }
     for (const r of releases) {
       if (getReleaseGenreIds(r).some((gid) => validIds.has(gid))) {
+        for (const aid of getArtistIds(r)) {
+          if (artistMap.has(aid)) matched.add(aid);
+        }
+      }
+    }
+    return Array.from(matched)
+      .map((id) => artistMap.get(id))
+      .filter(Boolean)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
+  function getArtistsInScene(sceneId) {
+    const matched = new Set();
+    for (const a of artists) {
+      if (toStringArray(a.scenes).includes(sceneId)) {
+        matched.add(a.id);
+      }
+    }
+    for (const r of releases) {
+      if (getReleaseSceneIds(r).includes(sceneId)) {
         for (const aid of getArtistIds(r)) {
           if (artistMap.has(aid)) matched.add(aid);
         }
@@ -332,8 +417,23 @@
       .sort((a, b) => compareStrings(a.name, b.name));
   }
 
+  function getArtistScenes(artist) {
+    const ids = new Set(toStringArray(artist.scenes));
+    for (const r of getReleasesByArtist(artist.id)) {
+      for (const sid of getReleaseSceneIds(r)) ids.add(sid);
+    }
+    return Array.from(ids)
+      .map((id) => sceneMap.get(id))
+      .filter(Boolean)
+      .sort((a, b) => compareStrings(a.name, b.name));
+  }
+
   function getPrimaryGenreId(release) {
     return getReleaseGenreIds(release).find((gid) => genreMap.has(gid)) || null;
+  }
+
+  function getPrimarySceneId(release) {
+    return getReleaseSceneIds(release).find((sid) => sceneMap.has(sid)) || null;
   }
 
   function normalizeTracks(tracks) {
@@ -351,8 +451,6 @@
       })
       .filter((t) => t.title);
   }
-
-  /* ---------- Reusable Components ---------- */
 
   function renderReleaseCard(release, rank = null) {
     const artistNames = getArtistNames(release).join(", ");
@@ -516,11 +614,61 @@
     `;
   }
 
-  /* ---------- Views ---------- */
+  function renderSceneCard(s) {
+    const kindLabel = formatSceneKind(s);
+    const period = getScenePeriod(s);
+    const sceneReleases = getReleasesInScene(s.id);
+    const akaList = toStringArray(s.aka);
+    const desc = getExplicitDescription(s);
+    const covers = sceneReleases.filter((r) => r.cover).slice(0, 4);
+
+    const footParts = [];
+    if (period) footParts.push(period);
+    if (sceneReleases.length > 0) footParts.push(plural(sceneReleases.length, "release", "releases"));
+
+    return `
+      <a class="genre-card" href="#/scene/${encodeURIComponent(s.id)}">
+        <div>
+          ${kindLabel ? `<div class="genre-card__kicker">${escapeHtml(kindLabel)}</div>` : ""}
+          <div class="genre-card__name">${escapeHtml(s.name)}</div>
+          ${akaList.length ? `<div class="genre-card__aka">AKA: ${escapeHtml(akaList.join(", "))}</div>` : ""}
+          ${desc ? `<p class="genre-card__desc">${escapeHtml(desc)}</p>` : ""}
+          ${
+            covers.length
+              ? `<div class="genre-card__covers">${covers
+                  .map((r) => `<img src="${escapeHtml(r.cover)}" alt="" loading="lazy">`)
+                  .join("")}</div>`
+              : ""
+          }
+        </div>
+        ${footParts.length ? `<div class="genre-card__foot">${footParts.map((p) => `<span>${escapeHtml(p)}</span>`).join("")}</div>` : ""}
+      </a>
+    `;
+  }
+
+  function renderArtistRows(list) {
+    return `
+      <div class="row-list">
+        ${list
+          .map((a) => {
+            const count = getReleasesByArtist(a.id).length;
+            const rowMeta = [a.origin, count > 0 ? plural(count, "release", "releases") : ""].filter(Boolean).join(" · ");
+            return `
+              <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
+                <span class="row-item__main">${escapeHtml(a.name)}</span>
+                ${rowMeta ? `<span class="row-item__meta">${escapeHtml(rowMeta)}</span>` : ""}
+              </a>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
 
   function renderHome() {
     setPageTitle("");
     const topGenres = getChildGenres(null);
+    const sortedScenes = [...scenes].sort((a, b) => compareStrings(a.name, b.name));
     const siteNote = String(DATA.site?.note || "").trim();
     const recentReleases = [...releases]
       .sort((a, b) => {
@@ -532,8 +680,13 @@
 
     const metaParts = [];
     if (genres.length > 0) metaParts.push(plural(genres.length, "genre", "genres"));
+    if (scenes.length > 0) metaParts.push(...getSceneCountParts(scenes));
     if (releases.length > 0) metaParts.push(plural(releases.length, "release", "releases"));
     if (artists.length > 0) metaParts.push(plural(artists.length, "artist", "artists"));
+
+    const emptyNotice = !topGenres.length && !sortedScenes.length && !recentReleases.length
+      ? `<p class="status-text">No entries yet.</p>`
+      : "";
 
     mainEl.innerHTML = `
       <section class="hero">
@@ -553,8 +706,24 @@
               <div class="genre-grid">${topGenres.map((g) => renderGenreCard(g)).join("")}</div>
             </section>
           `
-          : `<p class="status-text">No genres yet.</p>`
+          : ""
       }
+
+      ${
+        sortedScenes.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatNumber(sortedScenes.length)}</span></h2>
+                <a class="btn" href="#/index/scenes">All scenes</a>
+              </div>
+              <div class="genre-grid">${sortedScenes.map((s) => renderSceneCard(s)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
+
+      ${emptyNotice}
 
       ${
         recentReleases.length
@@ -645,20 +814,7 @@
           <div class="section__head">
             <h2 class="section__title">Artists<span class="section__count">${formatNumber(genreArtists.length)}</span></h2>
           </div>
-          <div class="row-list">
-            ${genreArtists
-              .map((a) => {
-                const count = getReleasesByArtist(a.id).length;
-                const rowMeta = [a.origin, count > 0 ? plural(count, "release", "releases") : ""].filter(Boolean).join(" · ");
-                return `
-                  <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
-                    <span class="row-item__main">${escapeHtml(a.name)}</span>
-                    ${rowMeta ? `<span class="row-item__meta">${escapeHtml(rowMeta)}</span>` : ""}
-                  </a>
-                `;
-              })
-              .join("")}
-          </div>
+          ${renderArtistRows(genreArtists)}
         </section>
       `);
       tocItems.push({ id: "section-artists", label: "Artists", count: genreArtists.length });
@@ -787,10 +943,201 @@
               <div class="editorial-main">
                 ${hasMain ? mainSections.join("") : `<p class="status-text">No entries yet.</p>`}
               </div>
-              ${hasRail ? `<aside class="editorial-rail" aria-label="Genre details">${railBlocks.join("")}</aside>` : ""}
+              ${hasRail ? `<aside class="editorial-rail" aria-label="Details">${railBlocks.join("")}</aside>` : ""}
             </div>
           `
           : (genreReleases.length === 0 ? `<p class="status-text">No entries yet.</p>` : "")
+      }
+    `;
+
+    initShelves();
+  }
+
+  function renderScene(id) {
+    const scene = sceneMap.get(id);
+    if (!scene) {
+      renderNotFound(`Scene or movement "${id}" was not found.`);
+      return;
+    }
+
+    setPageTitle(scene.name);
+    const kindLabel = formatSceneKind(scene);
+    const period = getScenePeriod(scene);
+    const sceneReleases = getReleasesInScene(id);
+    const sceneArtists = getArtistsInScene(id);
+    const akaList = toStringArray(scene.aka);
+    const description = getExplicitDescription(scene);
+    const hasHistory = hasText(scene.history);
+    const hasCharacteristics = hasText(scene.characteristics);
+
+    const metaParts = [];
+    if (kindLabel) metaParts.push(kindLabel);
+    if (akaList.length) metaParts.push(`AKA: ${akaList.join(", ")}`);
+    if (period) metaParts.push(period);
+    if (scene.origin) metaParts.push(String(scene.origin).trim());
+    if (sceneReleases.length > 0) metaParts.push(plural(sceneReleases.length, "release", "releases"));
+
+    const mainSections = [];
+    const tocItems = [];
+
+    if (sceneReleases.length > 0) {
+      tocItems.push({ id: "section-scene-shelf", label: "Releases", count: sceneReleases.length });
+    }
+
+    if (hasHistory) {
+      mainSections.push(`
+        <section class="section" id="section-history">
+          <div class="section__head"><h2 class="section__title">History</h2></div>
+          ${renderProse(scene.history)}
+        </section>
+      `);
+      tocItems.push({ id: "section-history", label: "History" });
+    }
+
+    if (hasCharacteristics) {
+      mainSections.push(`
+        <section class="section" id="section-characteristics">
+          <div class="section__head"><h2 class="section__title">Characteristics</h2></div>
+          ${renderCharacteristics(scene.characteristics)}
+        </section>
+      `);
+      tocItems.push({ id: "section-characteristics", label: "Characteristics" });
+    }
+
+    if (sceneArtists.length > 0) {
+      mainSections.push(`
+        <section class="section" id="section-artists">
+          <div class="section__head">
+            <h2 class="section__title">Artists<span class="section__count">${formatNumber(sceneArtists.length)}</span></h2>
+          </div>
+          ${renderArtistRows(sceneArtists)}
+        </section>
+      `);
+      tocItems.push({ id: "section-artists", label: "Artists", count: sceneArtists.length });
+    }
+
+    const detailRows = [];
+    if (kindLabel) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Type</span>
+          <span class="meta-val">${escapeHtml(kindLabel)}</span>
+        </div>
+      `);
+    }
+    if (period) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Period</span>
+          <span class="meta-val">${escapeHtml(period)}</span>
+        </div>
+      `);
+    }
+    if (scene.origin) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">Origin</span>
+          <span class="meta-val">${escapeHtml(scene.origin)}</span>
+        </div>
+      `);
+    }
+    if (akaList.length) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">AKA</span>
+          <span class="meta-val">${escapeHtml(akaList.join(", "))}</span>
+        </div>
+      `);
+    }
+    if (sceneReleases.length > 0) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${sceneReleases.length === 1 ? "Release" : "Releases"}</span>
+          <span class="meta-val">${formatNumber(sceneReleases.length)}</span>
+        </div>
+      `);
+    }
+    if (sceneArtists.length > 0) {
+      detailRows.push(`
+        <div class="meta-row">
+          <span class="meta-key">${sceneArtists.length === 1 ? "Artist" : "Artists"}</span>
+          <span class="meta-val">${formatNumber(sceneArtists.length)}</span>
+        </div>
+      `);
+    }
+
+    const railBlocks = [];
+    if (detailRows.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">Details</div>
+          <div class="meta-list">${detailRows.join("")}</div>
+        </div>
+      `);
+    }
+    if (tocItems.length >= 2) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">Contents</div>
+          <div class="toc-list">
+            ${tocItems
+              .map(
+                (item) => `
+                  <button type="button" class="toc-btn" data-scroll-to="${escapeHtml(item.id)}">
+                    <span>${escapeHtml(item.label)}</span>
+                    ${typeof item.count === "number" ? `<span class="toc-btn__count">${formatNumber(item.count)}</span>` : ""}
+                  </button>
+                `
+              )
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+
+    const hasMain = mainSections.length > 0;
+    const hasRail = railBlocks.length > 0;
+
+    mainEl.innerHTML = `
+      ${renderBreadcrumb([
+        { label: "Scenes & Movements", href: "#/index/scenes" },
+        { label: scene.name }
+      ])}
+
+      <section class="hero">
+        <h1 class="hero__title">${escapeHtml(scene.name)}</h1>
+        ${metaParts.length ? `<div class="hero__meta">${joinInlineDots(metaParts)}</div>` : ""}
+        ${description ? `<p class="hero__desc">${escapeHtml(description)}</p>` : ""}
+        ${
+          description && hasHistory
+            ? `<div class="hero__actions"><button type="button" class="text-link" data-scroll-to="section-history">Read more</button></div>`
+            : ""
+        }
+      </section>
+
+      ${
+        sceneReleases.length > 0
+          ? renderShelfSection({
+              id: "scene-shelf",
+              heading: "Top-ranked releases",
+              totalCount: sceneReleases.length,
+              items: sceneReleases,
+              showRank: true
+            })
+          : ""
+      }
+
+      ${
+        hasMain || hasRail
+          ? `
+            <div class="editorial-grid${!hasRail ? " editorial-grid--single" : ""}">
+              <div class="editorial-main">
+                ${hasMain ? mainSections.join("") : `<p class="status-text">No entries yet.</p>`}
+              </div>
+              ${hasRail ? `<aside class="editorial-rail" aria-label="Details">${railBlocks.join("")}</aside>` : ""}
+            </div>
+          `
+          : (sceneReleases.length === 0 ? `<p class="status-text">No entries yet.</p>` : "")
       }
     `;
 
@@ -807,16 +1154,27 @@
     const artistLinks = getArtistLinksHtml(release);
     const artistNames = getArtistNames(release).join(", ");
     const primaryGenreId = getPrimaryGenreId(release);
-    const ancestors = primaryGenreId ? getGenreAncestors(primaryGenreId) : [];
+    const primarySceneId = getPrimarySceneId(release);
     setPageTitle(release.title);
 
     const linkedGenres = getReleaseGenreIds(release)
       .map((gid) => genreMap.get(gid))
       .filter(Boolean);
+    const linkedScenes = getReleaseSceneIds(release)
+      .map((sid) => sceneMap.get(sid))
+      .filter(Boolean);
 
-    const genreLinks = linkedGenres
-      .map((g) => `<a class="inline-link" href="#/genre/${encodeURIComponent(g.id)}">${escapeHtml(g.name)}</a>`)
-      .join(", ");
+    const breadcrumbItems = [];
+    if (primaryGenreId) {
+      for (const g of getGenreAncestors(primaryGenreId)) {
+        breadcrumbItems.push({ label: g.name, href: `#/genre/${encodeURIComponent(g.id)}` });
+      }
+    } else if (primarySceneId) {
+      const scene = sceneMap.get(primarySceneId);
+      breadcrumbItems.push({ label: "Scenes & Movements", href: "#/index/scenes" });
+      breadcrumbItems.push({ label: scene.name, href: `#/scene/${encodeURIComponent(scene.id)}` });
+    }
+    breadcrumbItems.push({ label: release.title });
 
     const fallbackText = [release.type, release.year].filter(Boolean).join(" · ") || "No cover";
     const coverHtml = release.cover
@@ -838,7 +1196,10 @@
       factRows.push(`<dt>Rating</dt><dd><span class="rating-badge">${escapeHtml(release.rating)}</span></dd>`);
     }
     if (linkedGenres.length > 0) {
-      factRows.push(`<dt>${linkedGenres.length === 1 ? "Genre" : "Genres"}</dt><dd>${genreLinks}</dd>`);
+      factRows.push(`<dt>${linkedGenres.length === 1 ? "Genre" : "Genres"}</dt><dd>${renderGenreLinksHtml(linkedGenres)}</dd>`);
+    }
+    if (linkedScenes.length > 0) {
+      factRows.push(`<dt>${escapeHtml(getSceneLabel(linkedScenes))}</dt><dd>${renderSceneLinksHtml(linkedScenes)}</dd>`);
     }
 
     const tracks = normalizeTracks(release.tracks);
@@ -887,13 +1248,7 @@
       : "";
 
     mainEl.innerHTML = `
-      ${renderBreadcrumb([
-        ...ancestors.map((g) => ({
-          label: g.name,
-          href: `#/genre/${encodeURIComponent(g.id)}`
-        })),
-        { label: release.title }
-      ])}
+      ${renderBreadcrumb(breadcrumbItems)}
 
       <section class="release-hero">
         <div>${coverHtml}</div>
@@ -940,6 +1295,7 @@
     setPageTitle(artist.name);
     const artistReleases = getReleasesByArtist(artist.id);
     const artistGenres = getArtistGenres(artist);
+    const artistScenes = getArtistScenes(artist);
     const hasBio = hasText(artist.bio);
 
     const metaParts = [];
@@ -947,7 +1303,33 @@
     if (artist.active) metaParts.push(String(artist.active).trim());
     if (artistReleases.length > 0) metaParts.push(plural(artistReleases.length, "release", "releases"));
 
-    const hasRail = artistGenres.length > 0;
+    const railBlocks = [];
+    if (artistGenres.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">${artistGenres.length === 1 ? "Genre" : "Genres"}</div>
+          <div class="row-list row-list--panel">
+            ${artistGenres
+              .map((g) => `<a class="row-item" href="#/genre/${encodeURIComponent(g.id)}"><span class="row-item__main">${escapeHtml(g.name)}</span></a>`)
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+    if (artistScenes.length > 0) {
+      railBlocks.push(`
+        <div class="panel">
+          <div class="panel__title">${escapeHtml(getSceneLabel(artistScenes))}</div>
+          <div class="row-list row-list--panel">
+            ${artistScenes
+              .map((s) => `<a class="row-item" href="#/scene/${encodeURIComponent(s.id)}"><span class="row-item__main">${escapeHtml(s.name)}</span></a>`)
+              .join("")}
+          </div>
+        </div>
+      `);
+    }
+
+    const hasRail = railBlocks.length > 0;
 
     mainEl.innerHTML = `
       ${renderBreadcrumb([
@@ -988,22 +1370,7 @@
                     : ""
                 }
               </div>
-              ${
-                hasRail
-                  ? `
-                    <aside class="editorial-rail" aria-label="Artist genres">
-                      <div class="panel">
-                        <div class="panel__title">${artistGenres.length === 1 ? "Genre" : "Genres"}</div>
-                        <div class="row-list row-list--panel">
-                          ${artistGenres
-                            .map((g) => `<a class="row-item" href="#/genre/${encodeURIComponent(g.id)}"><span class="row-item__main">${escapeHtml(g.name)}</span></a>`)
-                            .join("")}
-                        </div>
-                      </div>
-                    </aside>
-                  `
-                  : ""
-              }
+              ${hasRail ? `<aside class="editorial-rail" aria-label="Genres and scenes">${railBlocks.join("")}</aside>` : ""}
             </div>
           `
           : (artistReleases.length === 0 ? `<p class="status-text">No entries yet.</p>` : "")
@@ -1015,8 +1382,9 @@
 
   function renderIndex(tabParam) {
     const validTabs = [
-      { id: "all", label: "All", count: genres.length + releases.length + artists.length },
+      { id: "all", label: "All", count: genres.length + scenes.length + releases.length + artists.length },
       { id: "genres", label: "Genres", count: genres.length },
+      { id: "scenes", label: "Scenes & Movements", count: scenes.length },
       { id: "releases", label: "Releases", count: releases.length },
       { id: "artists", label: "Artists", count: artists.length }
     ];
@@ -1032,6 +1400,7 @@
       .join("");
 
     const sortedGenres = [...genres].sort((a, b) => compareStrings(a.name, b.name));
+    const sortedScenes = [...scenes].sort((a, b) => compareStrings(a.name, b.name));
     const sortedArtists = [...artists].sort((a, b) => compareStrings(a.name, b.name));
 
     const dir = sortState.dir === "asc" ? 1 : -1;
@@ -1066,6 +1435,10 @@
         }
       }
     });
+
+    const anyReleaseHasScene = sortedReleases.some((r) =>
+      getReleaseSceneIds(r).some((sid) => sceneMap.has(sid))
+    );
 
     function sortIndicator(key) {
       if (sortState.key !== key) return "";
@@ -1106,6 +1479,36 @@
       `
       : "";
 
+    const scenesSection = sortedScenes.length
+      ? `
+        <section class="section">
+          <div class="section__head">
+            <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatNumber(sortedScenes.length)}</span></h2>
+          </div>
+          <div class="row-list">
+            ${sortedScenes
+              .map((s) => {
+                const kindLabel = formatSceneKind(s);
+                const period = getScenePeriod(s);
+                const relCount = getReleasesInScene(s.id).length;
+                const metaParts = [];
+                if (kindLabel) metaParts.push(kindLabel);
+                if (period) metaParts.push(period);
+                if (s.origin) metaParts.push(String(s.origin).trim());
+                if (relCount > 0) metaParts.push(plural(relCount, "release", "releases"));
+                return `
+                  <a class="row-item" href="#/scene/${encodeURIComponent(s.id)}">
+                    <span class="row-item__main">${escapeHtml(s.name)}</span>
+                    ${metaParts.length ? `<span class="row-item__meta">${escapeHtml(metaParts.join(" · "))}</span>` : ""}
+                  </a>
+                `;
+              })
+              .join("")}
+          </div>
+        </section>
+      `
+      : "";
+
     const releasesSection = sortedReleases.length
       ? `
         <section class="section">
@@ -1121,24 +1524,23 @@
                   <th aria-sort="${ariaSort("year")}"><button type="button" class="sort-btn" data-sort="year">Year ${sortIndicator("year")}</button></th>
                   <th aria-sort="${ariaSort("type")}"><button type="button" class="sort-btn" data-sort="type">Type ${sortIndicator("type")}</button></th>
                   <th>Genres</th>
+                  ${anyReleaseHasScene ? `<th>Scenes &amp; Movements</th>` : ""}
                   <th aria-sort="${ariaSort("rating")}"><button type="button" class="sort-btn" data-sort="rating">Rating ${sortIndicator("rating")}</button></th>
                 </tr>
               </thead>
               <tbody>
                 ${sortedReleases
                   .map((r) => {
-                    const genreHtml = getReleaseGenreIds(r)
-                      .map((gid) => genreMap.get(gid))
-                      .filter(Boolean)
-                      .map((g) => `<a class="inline-link" href="#/genre/${encodeURIComponent(g.id)}">${escapeHtml(g.name)}</a>`)
-                      .join(", ");
+                    const gList = getReleaseGenreIds(r).map((gid) => genreMap.get(gid)).filter(Boolean);
+                    const sList = getReleaseSceneIds(r).map((sid) => sceneMap.get(sid)).filter(Boolean);
                     return `
                       <tr>
                         <td><a class="inline-link" href="#/release/${encodeURIComponent(r.id)}">${escapeHtml(r.title)}</a></td>
                         <td>${getArtistLinksHtml(r) || "—"}</td>
                         <td>${escapeHtml(r.year || "—")}</td>
                         <td>${escapeHtml(r.type || "—")}</td>
-                        <td>${genreHtml || "—"}</td>
+                        <td>${gList.length ? renderGenreLinksHtml(gList) : "—"}</td>
+                        ${anyReleaseHasScene ? `<td>${sList.length ? renderSceneLinksHtml(sList) : "—"}</td>` : ""}
                         <td>${escapeHtml(r.rating != null && String(r.rating).trim() !== "" ? r.rating : "—")}</td>
                       </tr>
                     `;
@@ -1157,27 +1559,15 @@
           <div class="section__head">
             <h2 class="section__title">Artists<span class="section__count">${formatNumber(sortedArtists.length)}</span></h2>
           </div>
-          <div class="row-list">
-            ${sortedArtists
-              .map((a) => {
-                const count = getReleasesByArtist(a.id).length;
-                const rowMeta = [a.origin, count > 0 ? plural(count, "release", "releases") : ""].filter(Boolean).join(" · ");
-                return `
-                  <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
-                    <span class="row-item__main">${escapeHtml(a.name)}</span>
-                    ${rowMeta ? `<span class="row-item__meta">${escapeHtml(rowMeta)}</span>` : ""}
-                  </a>
-                `;
-              })
-              .join("")}
-          </div>
+          ${renderArtistRows(sortedArtists)}
         </section>
       `
       : "";
 
     let body = "";
-    if (tab === "all") body = `${releasesSection}${artistsSection}${genresSection}` || `<p class="status-text">No entries yet.</p>`;
+    if (tab === "all") body = `${releasesSection}${artistsSection}${genresSection}${scenesSection}` || `<p class="status-text">No entries yet.</p>`;
     if (tab === "genres") body = genresSection || `<p class="status-text">No genres yet.</p>`;
+    if (tab === "scenes") body = scenesSection || `<p class="status-text">No scenes or movements yet.</p>`;
     if (tab === "releases") body = releasesSection || `<p class="status-text">No releases yet.</p>`;
     if (tab === "artists") body = artistsSection || `<p class="status-text">No artists yet.</p>`;
 
@@ -1232,6 +1622,13 @@
       })
       .sort((a, b) => compareStrings(a.name, b.name));
 
+    const matchedScenes = scenes
+      .filter((s) => {
+        const haystack = `${s.name} ${s.id} ${formatSceneKind(s)} ${getScenePeriod(s)} ${toStringArray(s.aka).join(" ")} ${s.origin || ""} ${getExplicitDescription(s)} ${s.history || ""} ${stringifyField(s.characteristics)}`;
+        return normalize(haystack).includes(nq);
+      })
+      .sort((a, b) => compareStrings(a.name, b.name));
+
     const matchedArtists = artists
       .filter((a) => normalize(`${a.name} ${a.id} ${a.origin || ""} ${a.bio || ""}`).includes(nq))
       .sort((a, b) => compareStrings(a.name, b.name));
@@ -1240,8 +1637,9 @@
       .filter((r) => {
         const artistNames = getArtistNames(r).join(" ");
         const genreNames = getReleaseGenreIds(r).map((gid) => genreMap.get(gid)?.name || "").join(" ");
+        const sceneNames = getReleaseSceneIds(r).map((sid) => sceneMap.get(sid)?.name || "").join(" ");
         const trackText = normalizeTracks(r.tracks).map((t) => t.title).join(" ");
-        const haystack = `${r.title} ${r.id} ${artistNames} ${r.year || ""} ${r.type || ""} ${genreNames} ${r.history || ""} ${r.review || ""} ${trackText}`;
+        const haystack = `${r.title} ${r.id} ${artistNames} ${r.year || ""} ${r.type || ""} ${genreNames} ${sceneNames} ${r.history || ""} ${r.review || ""} ${trackText}`;
         return normalize(haystack).includes(nq);
       })
       .sort((a, b) => {
@@ -1249,7 +1647,7 @@
         return byYear !== 0 ? byYear : compareStrings(a.title, b.title);
       });
 
-    const total = matchedGenres.length + matchedArtists.length + matchedReleases.length;
+    const total = matchedGenres.length + matchedScenes.length + matchedArtists.length + matchedReleases.length;
 
     mainEl.innerHTML = `
       ${renderBreadcrumb([{ label: "Search" }])}
@@ -1280,20 +1678,7 @@
               <div class="section__head">
                 <h2 class="section__title">Artists<span class="section__count">${formatNumber(matchedArtists.length)}</span></h2>
               </div>
-              <div class="row-list">
-                ${matchedArtists
-                  .map((a) => {
-                    const count = getReleasesByArtist(a.id).length;
-                    const rowMeta = [a.origin, count > 0 ? plural(count, "release", "releases") : ""].filter(Boolean).join(" · ");
-                    return `
-                      <a class="row-item" href="#/artist/${encodeURIComponent(a.id)}">
-                        <span class="row-item__main">${escapeHtml(a.name)}</span>
-                        ${rowMeta ? `<span class="row-item__meta">${escapeHtml(rowMeta)}</span>` : ""}
-                      </a>
-                    `;
-                  })
-                  .join("")}
-              </div>
+              ${renderArtistRows(matchedArtists)}
             </section>
           `
           : ""
@@ -1311,6 +1696,19 @@
           `
           : ""
       }
+
+      ${
+        matchedScenes.length
+          ? `
+            <section class="section">
+              <div class="section__head">
+                <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${formatNumber(matchedScenes.length)}</span></h2>
+              </div>
+              <div class="genre-grid">${matchedScenes.map((s) => renderSceneCard(s)).join("")}</div>
+            </section>
+          `
+          : ""
+      }
     `;
   }
 
@@ -1322,13 +1720,11 @@
         <h1 class="hero__title">Not found</h1>
         <p class="hero__desc">${escapeHtml(message)}</p>
         <div class="hero__actions">
-          <a class="btn" href="#/">Back to genres</a>
+          <a class="btn" href="#/">Back home</a>
         </div>
       </section>
     `;
   }
-
-  /* ---------- Lightbox ---------- */
 
   function openLightbox(src, title, desc) {
     lightboxImgEl.setAttribute("data-ready", "false");
@@ -1360,8 +1756,6 @@
     document.body.style.overflow = "";
     lightboxImgEl.removeAttribute("src");
   }
-
-  /* ---------- Router & Events ---------- */
 
   function parseHash() {
     const raw = window.location.hash.replace(/^#/, "") || "/";
@@ -1397,6 +1791,8 @@
       renderHome();
     } else if (first === "genre" && segments[1]) {
       renderGenre(segments[1]);
+    } else if (first === "scene" && segments[1]) {
+      renderScene(segments[1]);
     } else if (first === "release" && segments[1]) {
       renderRelease(segments[1]);
     } else if (first === "artist" && segments[1]) {
