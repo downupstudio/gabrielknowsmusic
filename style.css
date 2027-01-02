@@ -43,6 +43,10 @@
 }
 
 html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  height: auto;
   font-family: 'IBM Plex Mono', monospace;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -53,6 +57,11 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   touch-action: manipulation;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
 }
 
 h1, h2, h3, h4, h5 {
@@ -678,6 +687,10 @@ mark {
   margin: 0 auto;
   padding: calc(var(--nav-h) + 24px) 24px 48px;
   min-height: 100vh;
+}
+
+#main-content {
+  flex: 1 0 auto;
 }
 
 /* Lightbox */
@@ -1572,9 +1585,11 @@ mark {
 .site-footer {
   background: var(--bg-subtle);
   border-top: 1px solid var(--ink);
-  padding: 16px 24px;
+  padding: 14px 24px;
   font-size: 11px;
   color: var(--ink-muted);
+  flex: 0 0 auto;
+  margin: 0;
 }
 
 .site-footer .container {
@@ -1591,6 +1606,8 @@ mark {
   flex-wrap: wrap;
   border-top: 1px solid var(--line-mid);
   padding-top: 12px;
+  flex: 0 0 auto;
+  height: auto;
 }
 
 .footer__brand {
@@ -1668,17 +1685,6 @@ mark {
 
   .release-facts {
     grid-template-columns: 70px minmax(0, 1fr);
-  }
-
-  .footer-grid {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-
-  .footer-bottom {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
   }
 
   .release-card__media {

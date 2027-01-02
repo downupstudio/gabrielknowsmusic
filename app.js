@@ -92,7 +92,9 @@
       .toLowerCase()
       .replace(/\u0142/g, "l")
       .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "");
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/r\s*&\s*b/g, "rnb")
+      .replace(/r\s+and\s+b/g, "rnb");
   }
 
   function toStringArray(value) {
@@ -2316,8 +2318,8 @@
 
   function updateSearchInPlace(nextQuery) {
     // Called when the user types / filters / sorts on the #search page.
-    // Updates only the dynamic regions; leaves the input and checkbox DOM nodes untouched
-    // so focus and caret position are preserved. Callers manage the URL hash via
+    // Updates only the dynamic regions; leaves the focused input and checkbox DOM nodes
+    // untouched so focus and caret position are preserved. Callers manage the URL hash via
     // history.replaceState so no hashchange fires and the whole view is not re-rendered.
     const params = new URLSearchParams(window.location.hash.split("?")[1] || "");
     const includeFullText = params.get("full") === "1";
@@ -2326,6 +2328,17 @@
     lastSearch = search;
 
     const { filtered, shown, hasMore, rowsHtml } = buildSearchRows(search, includeFullText);
+
+    // One source of truth: sync the currently focused input (never touch it otherwise)
+    // and sync the unfocused input to match.
+    const focusedInput = document.activeElement;
+    const pageInput = document.getElementById("search-page-input");
+    if (focusedInput !== searchInputEl && pageInput) {
+      pageInput.value = query;
+    }
+    if (focusedInput !== pageInput && searchInputEl) {
+      searchInputEl.value = query;
+    }
 
     // Update page title and the "Search: <query>" heading text
     setPageTitle(query ? `Search: ${query}` : "Search");
@@ -2336,11 +2349,71 @@
     const headMeta = document.querySelector(".page-head__meta");
     if (headMeta) headMeta.textContent = plural(search.total, "result", "results");
 
-    // Update the Results heading count
-    const resultsHead = document.querySelector("#search-results-list").closest(".section");
-    if (resultsHead) {
-      const countEl = resultsHead.querySelector(".section__title .section__count");
-      if (countEl) countEl.textContent = padCount(filtered.length);
+    // Locate the results container: either the catalog-table list, or fall back to the
+    // section holding a "no results" paragraph when there is no list yet.
+    const list = document.getElementById("search-results-list");
+    let section = list ? list.closest("section") : null;
+    if (!section) {
+      const status = document.querySelector("section p.status-text");
+      section = status ? status.closest("section") : null;
+    }
+    // Fall back to any section on the page (e.g. after a 0-results state removed the list).
+    if (!section) {
+      section = document.querySelector("section");
+    }
+
+    // Always rebuild the section consistently: Results heading + catalog-table list,
+    // or a single "no results" paragraph. Never early-return on 0 results.
+    if (search.total === 0) {
+      section.innerHTML = `
+        <div class="section__head">
+          <h2 class="section__title">Results<span class="section__count">${padCount(0)}</span></h2>
+        </div>
+        <p class="status-text">No results for “${escapeHtml(query)}”.</p>
+      `;
+    } else {
+      section.innerHTML = `
+        <div class="section__head">
+          <h2 class="section__title">Results<span class="section__count">${padCount(filtered.length)}</span></h2>
+        </div>
+        <div class="catalog-table" id="search-results-list">
+          ${renderCatalogHeader({
+            titleLabel: "Entry",
+            metaLabel: "Type / Match",
+            bodyLabel: "Description"
+          })}
+          ${rowsHtml}
+        </div>
+        ${hasMore ? `<button type="button" class="btn btn--compact search-show-more" style="margin-top:10px;">Show more</button>` : ""}
+      `;
+    }
+
+    // Re-bind show more button after re-render
+    const moreBtn = section.querySelector(".search-show-more");
+    if (moreBtn) {
+      moreBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const list = document.getElementById("search-results-list");
+        if (!list) return;
+        const current = list.querySelectorAll(".search-row").length;
+        const next = filtered.slice(current, current + PAGE_SIZE);
+        let addHtml = "";
+        if (includeFullText) {
+          const identityRows = next.filter((r) => r.kind === "identity");
+          const fulltextRows = next.filter((r) => r.kind === "fulltext");
+          addHtml = identityRows.map((r, i) => renderSearchRow(r, current + i, { includeFullText })).join("");
+          if (identityRows.length && fulltextRows.length) {
+            addHtml += `<div class="search-divider" style="margin:12px 0 4px;padding:4px 0;border-top:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Mentioned in text</div>`;
+          }
+          addHtml += fulltextRows.map((r, i) => renderSearchRow(r, current + identityRows.length + i, { includeFullText })).join("");
+        } else {
+          addHtml = next.map((r, i) => renderSearchRow(r, current + i, { includeFullText })).join("");
+        }
+        list.insertAdjacentHTML("beforeend", addHtml);
+        const remaining = filtered.length - current - next.length;
+        if (remaining <= 0) moreBtn.remove();
+      };
     }
 
     // Update tab counts
@@ -2366,43 +2439,16 @@
       btn.classList.toggle("is-active", btn.getAttribute("data-sort") === searchSort.mode);
     });
 
-    // Replace results list rows (keep the catalog-table wrapper and header)
-    const list = document.getElementById("search-results-list");
-    if (list) {
-      list.innerHTML = renderCatalogHeader({
-        titleLabel: "Entry",
-        metaLabel: "Type / Match",
-        bodyLabel: "Description"
-      }) + rowsHtml;
-    }
-
-    // Show/hide "no results" state
-    const section = list.closest("section");
-    if (search.total === 0) {
-      section.innerHTML = `<p class="status-text">No results for “${escapeHtml(query)}”.</p>`;
-    } else {
-      // Re-append show more button if needed
-      if (!section.querySelector(".search-show-more") && hasMore) {
-        section.insertAdjacentHTML("beforeend", `<button type="button" class="btn btn--compact search-show-more" style="margin-top:10px;">Show more</button>`);
-      }
-      if (section.querySelector(".search-show-more") && !hasMore) {
-        section.querySelector(".search-show-more").remove();
-      }
-    }
-
     // Clear button visibility
     const clearBtn = document.querySelector(".search-page__clear");
     if (query) {
-      if (!clearBtn) {
-        const pageInput = document.getElementById("search-page-input");
-        if (pageInput) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "btn btn--compact search-page__clear";
-          btn.setAttribute("aria-label", "Clear search");
-          btn.textContent = "Clear";
-          pageInput.parentNode.appendChild(btn);
-        }
+      if (!clearBtn && pageInput) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn--compact search-page__clear";
+        btn.setAttribute("aria-label", "Clear search");
+        btn.textContent = "Clear";
+        pageInput.parentNode.appendChild(btn);
       }
     } else if (clearBtn) {
       clearBtn.remove();
@@ -2421,34 +2467,6 @@
         searchInputEl.value = "";
         history.replaceState(null, "", lastNonSearchHash);
         updateSearchInPlace("");
-      };
-    }
-
-    // Re-bind show more
-    const moreBtn = section.querySelector(".search-show-more");
-    if (moreBtn) {
-      moreBtn.onclick = (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const list = document.getElementById("search-results-list");
-        if (!list) return;
-        const current = list.querySelectorAll(".search-row").length;
-        const next = filtered.slice(current, current + PAGE_SIZE);
-        let addHtml = "";
-        if (includeFullText) {
-          const identityRows = next.filter((r) => r.kind === "identity");
-          const fulltextRows = next.filter((r) => r.kind === "fulltext");
-          addHtml = identityRows.map((r, i) => renderSearchRow(r, current + i, { includeFullText })).join("");
-          if (identityRows.length && fulltextRows.length) {
-            addHtml += `<div class="search-divider" style="margin:12px 0 4px;padding:4px 0;border-top:1px solid var(--line);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);">Mentioned in text</div>`;
-          }
-          addHtml += fulltextRows.map((r, i) => renderSearchRow(r, current + identityRows.length + i, { includeFullText })).join("");
-        } else {
-          addHtml = next.map((r, i) => renderSearchRow(r, current + i, { includeFullText })).join("");
-        }
-        list.insertAdjacentHTML("beforeend", addHtml);
-        const remaining = filtered.length - current - next.length;
-        if (remaining <= 0) moreBtn.remove();
       };
     }
   }
