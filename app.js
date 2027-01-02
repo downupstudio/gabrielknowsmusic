@@ -3,7 +3,7 @@
 
   const DATA = window.SITE_DATA || { site: {}, genres: [], scenes: [], artists: [], releases: [] };
   const SITE_TITLE = String(DATA.site?.title || "gabrielknowsmusic").trim() || "gabrielknowsmusic";
-  const DEFAULT_MISSION = "An independent editorial catalog indexing genres, subgenres, regional scenes, and foundational records. Entries pair historical context and structural characteristics with cross-referenced discographies and notes.";
+  const DEFAULT_MISSION = "Editorial catalog of genres, scenes, artists, and releases.";
   const THEME_KEY = "gkm-theme";
 
   const genres = Array.isArray(DATA.genres)
@@ -31,7 +31,6 @@
   const searchFormEl = document.getElementById("search-form");
   const searchInputEl = document.getElementById("search-input");
   const themeToggleEl = document.getElementById("theme-toggle");
-  const themeIconEl = document.getElementById("theme-icon");
   const themeLabelEl = document.getElementById("theme-label");
   const footerBrandEl = document.getElementById("footer-brand");
   const footerMetaEl = document.getElementById("footer-meta");
@@ -49,17 +48,12 @@
   document.querySelector(".brand").textContent = SITE_TITLE;
   if (footerBrandEl) footerBrandEl.textContent = SITE_TITLE;
 
-  const SUN_SVG = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>`;
-  const MOON_SVG = `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path></svg>`;
-  const CHEVRON_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"></path></svg>`;
-
   const sortState = { key: "year", dir: "desc" };
   let lastNonSearchHash = "#/";
 
   function syncThemeButton() {
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
     themeLabelEl.textContent = isDark ? "Light" : "Dark";
-    themeIconEl.innerHTML = isDark ? SUN_SVG : MOON_SVG;
     themeToggleEl.setAttribute("aria-pressed", String(isDark));
     themeToggleEl.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
   }
@@ -142,29 +136,6 @@
       return parsed.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
     }
     return "JAN 2027";
-  }
-
-  function getArchiveEditionYear() {
-    const label = getLastUpdatedLabel();
-    const match = label.match(/\b(20\d{2})\b/);
-    return match ? match[1] : "2027";
-  }
-
-  function countCuratorNotes() {
-    let total = 0;
-    for (const g of genres) {
-      if (hasText(g.history) || hasText(g.description) || hasText(g.summary) || hasText(g.characteristics)) total++;
-    }
-    for (const s of scenes) {
-      if (hasText(s.history) || hasText(s.description) || hasText(s.summary) || hasText(s.characteristics)) total++;
-    }
-    for (const r of releases) {
-      if (hasText(r.review) || hasText(r.history)) total++;
-    }
-    for (const a of artists) {
-      if (hasText(a.bio)) total++;
-    }
-    return total;
   }
 
   function getSceneKind(scene) {
@@ -712,11 +683,10 @@
     `;
   }
 
-  function renderShelfSection({ id, heading, totalCount, items, showRank, sectionNum = "", viewAllHref = null, viewAllLabel = "" }) {
+  function renderShelfSection({ id, heading, totalCount, items, showRank, viewAllHref = null, viewAllLabel = "" }) {
     const countHtml = typeof totalCount === "number"
       ? `<span class="section__count">${padCount(totalCount)}</span>`
       : "";
-    const numHtml = sectionNum ? `<span class="section__num">${escapeHtml(sectionNum)} /</span>` : "";
 
     const actionHtml = viewAllHref
       ? `<a class="btn" href="${escapeHtml(viewAllHref)}">${escapeHtml(viewAllLabel)} →</a>`
@@ -726,7 +696,6 @@
       <section class="section" id="section-${escapeHtml(id)}" data-shelf-section="${escapeHtml(id)}">
         <div class="section__head">
           <div class="section__head-left">
-            ${numHtml}
             <h2 class="section__title">${escapeHtml(heading)}${countHtml}</h2>
           </div>
           <div class="section__controls">
@@ -804,7 +773,7 @@
         if (relCount > 0) metaParts.push(plural(relCount, "release", "releases"));
 
         const toggleHtml = hasKids
-          ? `<button type="button" class="tree-toggle" data-tree-toggle aria-expanded="false" aria-label="Show subgenres of ${escapeHtml(sg.name)}">${CHEVRON_SVG}</button>`
+          ? `<button type="button" class="tree-toggle" data-tree-toggle aria-expanded="false" aria-label="Show subgenres of ${escapeHtml(sg.name)}">▾</button>`
           : `<span class="tree-spacer" aria-hidden="true">—</span>`;
 
         const kidsHtml = hasKids
@@ -858,18 +827,13 @@
       })
       .slice(0, 12);
 
-    const totalEntries = genres.length + scenes.length + releases.length + artists.length;
     const lastUpdated = getLastUpdatedLabel();
-    const curatorNotes = countCuratorNotes();
-    const sectionOrder = [];
-    let secIdx = 1;
 
     const genresBlock = topGenres.length
       ? `
         <section class="section">
           <div class="section__head">
             <div class="section__head-left">
-              <span class="section__num">${padCount(secIdx++)} /</span>
               <h2 class="section__title">Genres<span class="section__count">${padCount(topGenres.length)}</span></h2>
             </div>
             <a class="btn" href="#/index/genres">All genres →</a>
@@ -891,7 +855,6 @@
         <section class="section">
           <div class="section__head">
             <div class="section__head-left">
-              <span class="section__num">${padCount(secIdx++)} /</span>
               <h2 class="section__title">Scenes &amp; Movements<span class="section__count">${padCount(sortedScenes.length)}</span></h2>
             </div>
             <a class="btn" href="#/index/scenes">All scenes →</a>
@@ -911,7 +874,6 @@
     const releasesBlock = recentReleases.length
       ? renderShelfSection({
           id: "home-releases",
-          sectionNum: padCount(secIdx++),
           heading: "Releases",
           totalCount: releases.length,
           items: recentReleases,
@@ -922,14 +884,13 @@
       : "";
 
     if (!genresBlock && !scenesBlock && !releasesBlock) {
-      sectionOrder.push(`<section class="section"><div class="section__rule"><p class="status-text">No entries yet.</p></div></section>`);
+      releasesBlock = `<section class="section"><div class="section__rule"><p class="status-text">No entries yet.</p></div></section>`;
     }
 
     mainEl.innerHTML = `
       <section class="hero">
         <div class="hero__masthead">
           <h1 class="hero__title">${escapeHtml(SITE_TITLE)}</h1>
-          <span class="hero__kicker">Archival Catalog / Ed. ${escapeHtml(getArchiveEditionYear())}</span>
         </div>
 
         <div class="hero__sub">
@@ -938,20 +899,24 @@
           </div>
           <div class="hero__stats" role="region" aria-label="Archive statistics">
             <div class="stat-cell">
-              <span class="stat-cell__label">Total Entries</span>
-              <span class="stat-cell__val">${padCount(totalEntries)}</span>
-            </div>
-            <div class="stat-cell">
               <span class="stat-cell__label">Last Updated</span>
               <span class="stat-cell__val">${escapeHtml(lastUpdated)}</span>
             </div>
             <div class="stat-cell">
-              <span class="stat-cell__label">Genres / Scenes</span>
-              <span class="stat-cell__val">${padCount(genres.length)} / ${padCount(scenes.length)}</span>
+              <span class="stat-cell__label">Genres</span>
+              <span class="stat-cell__val">${padCount(genres.length)}</span>
             </div>
             <div class="stat-cell">
-              <span class="stat-cell__label">Curator Notes</span>
-              <span class="stat-cell__val">${padCount(curatorNotes)} Logged</span>
+              <span class="stat-cell__label">Scenes</span>
+              <span class="stat-cell__val">${padCount(scenes.length)}</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__label">Artists</span>
+              <span class="stat-cell__val">${padCount(artists.length)}</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-cell__label">Releases</span>
+              <span class="stat-cell__val">${padCount(releases.length)}</span>
             </div>
           </div>
         </div>
@@ -960,7 +925,6 @@
       ${genresBlock}
       ${scenesBlock}
       ${releasesBlock}
-      ${sectionOrder.join("")}
     `;
 
     initShelves();
